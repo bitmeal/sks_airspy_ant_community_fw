@@ -9,6 +9,7 @@
 - [x] building with/without `mcuboot.pem` signing key
 - [x] ~~building from PR~~
 - [ ] ID configuration using SMP
+- [ ] Power consumption (old board)
 
 ## Internals
 - [x] Resource manager for consumption by supervisor
