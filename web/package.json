@@ -1,0 +1,43 @@
+{
+	"name": "web",
+	"private": true,
+	"version": "0.0.1",
+	"type": "module",
+	"scripts": {
+		"dev": "vite dev",
+		"build": "vite build",
+		"preview": "vite preview",
+		"prepare": "svelte-kit sync || echo ''",
+		"lint": "eslint .",
+		"storybook": "storybook dev -p 6006",
+		"build-storybook": "storybook build"
+	},
+	"devDependencies": {
+		"@eslint/js": "^10.0.1",
+		"@storybook/addon-svelte-csf": "latest",
+		"@storybook/sveltekit": "^10.6.2",
+		"@sveltejs/adapter-auto": "^8.0.0",
+		"@sveltejs/kit": "^3.0.0",
+		"@sveltejs/vite-plugin-svelte": "^7.2.0",
+		"@tailwindcss/vite": "^4.3.3",
+		"@types/node": "^24",
+		"eslint": "^10.4.1",
+		"eslint-plugin-storybook": "^10.6.2",
+		"eslint-plugin-svelte": "^3.19.0",
+		"globals": "^17.6.0",
+		"storybook": "^10.6.2",
+		"svelte": "^5.57.1",
+		"tailwindcss": "^4.3.3",
+		"vite": "^8.3.0"
+	},
+	"imports": {
+		"#lib": "./src/lib/index.js",
+		"#lib/*": "./src/lib/*"
+	},
+	"dependencies": {
+		"@fontsource-variable/roboto": "^5.3.0",
+		"@lucide/svelte": "^1.59.0",
+		"konsta": "^5.5.0",
+		"mathjs": "^15.2.0"
+	}
+}
