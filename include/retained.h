@@ -52,4 +52,10 @@ bool retained_validate(void);
  */
 void retained_update(void);
 
+/* Thread-safe accessors for retained state */
+uint32_t retained_inc_boots(void);
+void retained_reset_boots(void);
+void retained_inc_off_count(void);
+uint64_t retained_get_uptime_seconds(void);
+
 #endif /* RETAINED_H_ */

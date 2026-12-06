@@ -61,7 +61,7 @@ int spim_init(void)
 
 	if (spim_dev == NULL)
 	{
-		LOG_ERR("Could not get %s device", spim_dev->name);
+		LOG_ERR("Could not get SPI master device");
 		return EXIT_FAILURE;
 	}
 
@@ -106,6 +106,12 @@ int spim_init(void)
 
 	LOG_DBG("SPI device %s OK", spim_dev->name);
 
+	if (gpio_pin_get_dt(&int_gpio) > 0)
+	{
+		LOG_DBG("SPI /INT already active at init; scheduling receive");
+		k_work_schedule(&spim_receive_work, K_MSEC(SPIM_INT_TRANSFER_DELAY_MS));
+	}
+
 	return EXIT_SUCCESS;
 }
 
@@ -133,10 +139,20 @@ static void spim_receive(struct k_work *work)
 			LOG_WRN("SPI sensor data checksum error! buff: %x; decoder: %x", rx_buffer[5], sensor_data.checksum);
 			return;
 		}
+		else if (err != EXIT_SUCCESS)
+		{
+			LOG_WRN("SPI sensor data rejected (err %d)", err);
+			LOG_HEXDUMP_DBG(rx_buffer, sizeof(rx_buffer), "SPI rx (invalid):");
+			return;
+		}
 		
 		LOG_HEXDUMP_INF(rx_buffer, sizeof(rx_buffer), "SPI rx:");
-		LOG_INF("P[hPa]: %u; T[C]: %d; V[mV]: %u", sensor_data.pressure_hpa, sensor_data.temperature_c, sensor_data.voltage_mv);
+		LOG_INF("P[hPa]: %d; T[C]: %d; V[mV]: %d", sensor_data.pressure_hpa, sensor_data.temperature_c, sensor_data.voltage_mv);
 
-		zbus_chan_pub(&sensor_data_chan, &sensor_data, K_MSEC(250));
+		err = zbus_chan_pub(&sensor_data_chan, &sensor_data, K_MSEC(250));
+		if (err != 0)
+		{
+			LOG_WRN("Failed publishing sensor data to zbus (err %d)", err);
+		}
 	}
 }

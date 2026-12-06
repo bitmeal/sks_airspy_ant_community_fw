@@ -134,11 +134,28 @@ static int ram_range_retain(const void *ptr,
  */
 __noinit struct retained_data retained;
 
+static struct k_spinlock retained_lock;
+
 #define RETAINED_CRC_OFFSET offsetof(struct retained_data, crc)
 #define RETAINED_CHECKED_SIZE (RETAINED_CRC_OFFSET + sizeof(retained.crc))
 
+static void retained_update_locked(void)
+{
+	uint64_t now = k_uptime_seconds();
+
+	retained.uptime_sum += (now - retained.uptime_latest);
+	retained.uptime_latest = now;
+
+	uint32_t crc = crc32_ieee((const uint8_t *)&retained,
+				  RETAINED_CRC_OFFSET);
+
+	retained.crc = sys_cpu_to_le32(crc);
+}
+
 bool retained_validate(void)
 {
+	k_spinlock_key_t key = k_spin_lock(&retained_lock);
+
 	/* The residue of a CRC is what you get from the CRC over the
 	 * message catenated with its CRC.  This is the post-final-xor
 	 * residue for CRC-32 (CRC-32/ISO-HDLC) which Zephyr calls
@@ -165,18 +182,57 @@ bool retained_validate(void)
 	 */
 	(void)ram_range_retain(&retained, RETAINED_CHECKED_SIZE, true);
 
+	k_spin_unlock(&retained_lock, key);
 	return valid;
 }
 
 void retained_update(void)
 {
-	uint64_t now = k_uptime_seconds();
+	k_spinlock_key_t key = k_spin_lock(&retained_lock);
 
-	retained.uptime_sum += (now - retained.uptime_latest);
-	retained.uptime_latest = now;
+	retained_update_locked();
 
-	uint32_t crc = crc32_ieee((const uint8_t *)&retained,
-				  RETAINED_CRC_OFFSET);
+	k_spin_unlock(&retained_lock, key);
+}
 
-	retained.crc = sys_cpu_to_le32(crc);
+uint32_t retained_inc_boots(void)
+{
+	k_spinlock_key_t key = k_spin_lock(&retained_lock);
+
+	retained.boots += 1;
+	retained_update_locked();
+	uint32_t boots = retained.boots;
+
+	k_spin_unlock(&retained_lock, key);
+	return boots;
+}
+
+void retained_reset_boots(void)
+{
+	k_spinlock_key_t key = k_spin_lock(&retained_lock);
+
+	retained.boots = 0;
+	retained_update_locked();
+
+	k_spin_unlock(&retained_lock, key);
+}
+
+void retained_inc_off_count(void)
+{
+	k_spinlock_key_t key = k_spin_lock(&retained_lock);
+
+	retained.off_count += 1;
+	retained_update_locked();
+
+	k_spin_unlock(&retained_lock, key);
+}
+
+uint64_t retained_get_uptime_seconds(void)
+{
+	k_spinlock_key_t key = k_spin_lock(&retained_lock);
+
+	uint64_t uptime = retained.uptime_sum + (k_uptime_seconds() - retained.uptime_latest);
+
+	k_spin_unlock(&retained_lock, key);
+	return uptime;
 }

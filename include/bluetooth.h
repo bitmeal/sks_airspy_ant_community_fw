@@ -6,6 +6,7 @@
 #ifndef INCLUDE_BLUETOOTH_H__
 #define INCLUDE_BLUETOOTH_H__
 
+#include <stdbool.h>
 #include <zephyr/bluetooth/uuid.h>
 
 // config GATT service
@@ -19,5 +20,7 @@
 
 
 void start_bluetooth_services(void);
+int stop_bluetooth_services(void);
+bool bluetooth_is_active(void);
 
 #endif // INCLUDE_BLUETOOTH_H__

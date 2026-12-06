@@ -114,8 +114,6 @@ static ant_tpms_page_t next_page_number_get(ant_tpms_profile_t * p_profile)
     ant_tpms_sens_cb_t * p_tpms_cb = p_profile->_cb.p_sens_cb;
     ant_tpms_page_t      page_number;
 
-    p_tpms_cb->message_counter++;
-
     while(ant_request_controller_pending_get(&request_controller, &page_number))
     {
         // if unknown page: reset the controller
@@ -135,19 +133,25 @@ static ant_tpms_page_t next_page_number_get(ant_tpms_profile_t * p_profile)
     }
 
     // page 16 only transmitted on request
-    switch(p_tpms_cb->message_counter - 1){
-        case COMMON_PAGE_80_INTERVAL:
-            page_number = ANT_TPMS_PAGE_80;
-            break;
-        case COMMON_PAGE_81_INTERVAL:
-            page_number = ANT_TPMS_PAGE_81;
-            break;
-        case COMMON_PAGE_82_INTERVAL:
-            page_number = ANT_TPMS_PAGE_82;
-            p_tpms_cb->message_counter = 0;
-            break;
-        default:
-            page_number = ANT_TPMS_PAGE_1;
+    if (p_tpms_cb->message_counter == COMMON_PAGE_80_INTERVAL)
+    {
+        page_number = ANT_TPMS_PAGE_80;
+        p_tpms_cb->message_counter++;
+    }
+    else if (p_tpms_cb->message_counter == COMMON_PAGE_81_INTERVAL)
+    {
+        page_number = ANT_TPMS_PAGE_81;
+        p_tpms_cb->message_counter++;
+    }
+    else if (p_tpms_cb->message_counter >= COMMON_PAGE_82_INTERVAL)
+    {
+        page_number = ANT_TPMS_PAGE_82;
+        p_tpms_cb->message_counter = 0;
+    }
+    else
+    {
+        page_number = ANT_TPMS_PAGE_1;
+        p_tpms_cb->message_counter++;
     }
 
     return page_number;
@@ -167,29 +171,47 @@ static void sens_message_encode(ant_tpms_profile_t * p_profile, uint8_t * p_mess
 
     LOG_INF("TPMS tx page: %u", p_tpms_message_payload->page_number);
 
+    k_spinlock_key_t key = k_spin_lock(&p_profile->lock);
+
     switch (p_tpms_message_payload->page_number)
     {
-        case ANT_TPMS_PAGE_1:
-            ant_tpms_page_1_encode(p_tpms_message_payload->page_payload, &(p_profile->page_1));
+        case ANT_TPMS_PAGE_1: {
+            ant_tpms_page1_data_t page_copy = p_profile->page_1;
+            k_spin_unlock(&p_profile->lock, key);
+            ant_tpms_page_1_encode(p_tpms_message_payload->page_payload, &page_copy);
             break;
+        }
 
-        case ANT_TPMS_PAGE_16:
-            ant_tpms_page_16_encode(p_tpms_message_payload->page_payload, &(p_profile->page_16));
+        case ANT_TPMS_PAGE_16: {
+            ant_tpms_page16_data_t page_copy = p_profile->page_16;
+            k_spin_unlock(&p_profile->lock, key);
+            ant_tpms_page_16_encode(p_tpms_message_payload->page_payload, &page_copy);
             break;
+        }
 
-        case ANT_COMMON_PAGE_80:
-            ant_common_page_80_encode(p_tpms_message_payload->page_payload, &(p_profile->page_80));
+        case ANT_COMMON_PAGE_80: {
+            ant_common_page80_data_t page_copy = p_profile->page_80;
+            k_spin_unlock(&p_profile->lock, key);
+            ant_common_page_80_encode(p_tpms_message_payload->page_payload, &page_copy);
             break;
+        }
 
-        case ANT_COMMON_PAGE_81:
-            ant_common_page_81_encode(p_tpms_message_payload->page_payload, &(p_profile->page_81));
+        case ANT_COMMON_PAGE_81: {
+            ant_common_page81_data_t page_copy = p_profile->page_81;
+            k_spin_unlock(&p_profile->lock, key);
+            ant_common_page_81_encode(p_tpms_message_payload->page_payload, &page_copy);
             break;
+        }
 
-        case ANT_COMMON_PAGE_82:
-            ant_common_page_82_encode(p_tpms_message_payload->page_payload, &(p_profile->page_82));
+        case ANT_COMMON_PAGE_82: {
+            ant_common_page82_data_t page_copy = p_profile->page_82;
+            k_spin_unlock(&p_profile->lock, key);
+            ant_common_page_82_encode(p_tpms_message_payload->page_payload, &page_copy);
             break;
+        }
 
         default:
+            k_spin_unlock(&p_profile->lock, key);
             return;
     }
 
@@ -284,7 +306,10 @@ static void ant_message_send(ant_tpms_profile_t * p_profile)
                                     p_message_payload);
     }
 
-    __ASSERT_NO_MSG(err_code == NRF_ANT_SUCCESS);
+    if (err_code != NRF_ANT_SUCCESS)
+    {
+        LOG_ERR("ANT message tx failed on channel %u (err %d)", p_profile->channel_number, err_code);
+    }
 }
 
 
