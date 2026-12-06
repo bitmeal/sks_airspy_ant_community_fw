@@ -16,8 +16,10 @@
 
 #include <zephyr/logging/log_backend_ble.h>
 
+#include "ant.h"
 #include "bluetooth.h"
 #include "common.h"
+#include "retained.h"
 #include "settings.h"
 
 #include <zephyr/sys/reboot.h>
@@ -54,6 +56,9 @@ BT_CONN_CB_DEFINE(conn_callbacks) = {
 
 static void reboot_work_wrapper(struct k_work *work)
 {
+	ARG_UNUSED(work);
+	(void)stop_ant_device();
+	retained_update();
 	sys_reboot(SYS_REBOOT_COLD);
 }
 

@@ -36,7 +36,6 @@ static const struct spi_config spim_cfg = {
 					// SPI_TRANSFER_MSB |
 					SPI_OP_MODE_MASTER,
 	.slave = 0,
-	.cs = NULL
 };
 #define SPIM_INT_TRANSFER_DELAY_MS 0
 

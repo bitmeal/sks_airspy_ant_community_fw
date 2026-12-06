@@ -196,7 +196,7 @@ static void ant_tpms_config_handler(ant_tpms_profile_t *p_profile, ant_tpms_page
   // configure role
   if ( p_page16->command & ANT_TPMS_CONFIG_SET_ROLE)
   {
-    if (tpms.page_16.role != p_page16->role)
+    if (p_page16->role <= ANT_TPMS_ROLE_REAR && tpms.page_16.role != p_page16->role)
     {
       tpms.page_16.role = p_page16->role;
       pending_config_save.role = tpms.page_16.role;
@@ -331,19 +331,21 @@ static int profile_setup(void)
     return err;
   }
 
-  ant_tpms_role_t role_init = ANT_TPMS_ROLE_NONE;
-  ant_tpms_role_t role = role_init;
-  load_immediate_value_init_default(ANT_TPMS_CONFIG_ROLE_SETTINGS_KEY, &role, sizeof(role),
-                                      &role_init, sizeof(role_init));
+  ant_tpms_role_t role = ANT_TPMS_ROLE_NONE;
+  if (load_immediate_value(ANT_TPMS_CONFIG_ROLE_SETTINGS_KEY, &role, sizeof(role)) != 0 ||
+      role > ANT_TPMS_ROLE_REAR) {
+    role = ANT_TPMS_ROLE_NONE;
+  }
 
-  uint16_t alarm_thres_init = 0xffff;
-  uint16_t alarm_low = alarm_thres_init;
-  load_immediate_value_init_default(ANT_TPMS_CONFIG_ALARM_LOW_SETTINGS_KEY, (void*)&alarm_low, sizeof(alarm_low),
-                                      (void*)&alarm_thres_init, sizeof(alarm_thres_init));
+  uint16_t alarm_low = 0xFFFFu;
+  if (load_immediate_value(ANT_TPMS_CONFIG_ALARM_LOW_SETTINGS_KEY, &alarm_low, sizeof(alarm_low)) != 0) {
+    alarm_low = 0xFFFFu;
+  }
 
-  uint16_t alarm_high = alarm_thres_init;
-  load_immediate_value_init_default(ANT_TPMS_CONFIG_ALARM_HIGH_SETTINGS_KEY, (void*)&alarm_high, sizeof(alarm_high),
-                                      (void*)&alarm_thres_init, sizeof(alarm_thres_init));
+  uint16_t alarm_high = 0xFFFFu;
+  if (load_immediate_value(ANT_TPMS_CONFIG_ALARM_HIGH_SETTINGS_KEY, &alarm_high, sizeof(alarm_high)) != 0) {
+    alarm_high = 0xFFFFu;
+  }
 
   k_spinlock_key_t key = k_spin_lock(&tpms.lock);
   tpms.page_1.role = role;
