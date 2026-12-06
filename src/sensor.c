@@ -3,6 +3,7 @@
  * SPDX-License-Identifier: MPL-2.0
  */
 
+#include <stdbool.h>
 #include "sensor.h"
 
 /*
@@ -16,6 +17,30 @@ layout:
 
 int decode_sensor_buffer(uint8_t* buffer, struct sensor_readings_t* sensor_readings)
 {
+    if (buffer == NULL || sensor_readings == NULL)
+    {
+        return SENSOR_ERROR_FRAME;
+    }
+
+    // Reject all-0x00 and all-0xFF frames before shifting (both pass XOR checksum)
+    bool all_zero = true;
+    bool all_ff = true;
+    for (int i = 0; i < SENSOR_BUFFER_SIZE; i++)
+    {
+        if (buffer[i] != 0x00)
+        {
+            all_zero = false;
+        }
+        if (buffer[i] != 0xFF)
+        {
+            all_ff = false;
+        }
+    }
+    if (all_zero || all_ff)
+    {
+        return SENSOR_ERROR_FRAME;
+    }
+
     // shift whole buffer left by 1
     for(int i = 0; i < SENSOR_BUFFER_SIZE; i++)
     {
@@ -26,19 +51,6 @@ int decode_sensor_buffer(uint8_t* buffer, struct sensor_readings_t* sensor_readi
         }
     }
 
-    // compensate and assign data
-    sensor_readings->pressure_hpa = (uint16_t)( (float)SENSOR_COMP_CONST_PRESS_SLOPE * (int16_t)( ( (*(uint16_t*)buffer) >> 8 ) | ( (*(uint16_t*)buffer) << 8 ) ) ) + SENSOR_COMP_CONST_PRESS_OFFSET;
-    
-    // do not clamp here, to correct for configured ambient pressure offset in ant module!
-    // // clamp to avoid unstable readings at zero overpressure
-    // sensor_readings->pressure_hpa = sensor_readings->pressure_hpa >= SENSOR_CLAMP_PRESS_LOW_HPA ? sensor_readings->pressure_hpa : 0; // clamp at 0
-
-    sensor_readings->temperature_c = buffer[2] + SENSOR_COMP_CONST_TEMP;
-
-    sensor_readings->voltage_mv = ( buffer[3] + SENSOR_COMP_CONST_VOLT ) * 10;
-
-    sensor_readings->flags = buffer[4];
-
     // build xor checksum of data, but ignore lowest bit
     sensor_readings->checksum = 0xFE & (buffer[0] ^ buffer[1] ^ buffer[2] ^ buffer[3] ^ buffer[4]);
 
@@ -46,6 +58,33 @@ int decode_sensor_buffer(uint8_t* buffer, struct sensor_readings_t* sensor_readi
     {
         return SENSOR_ERROR_CHK;
     }
+
+    // compensate and validate data (big-endian raw pressure, rounded integer math)
+    uint16_t raw_pressure = ((uint16_t)buffer[0] << 8) | (uint16_t)buffer[1];
+    if (raw_pressure > SENSOR_RAW_PRESS_MAX)
+    {
+        return SENSOR_ERROR_RANGE;
+    }
+
+    int32_t pressure_hpa = (((int32_t)raw_pressure * SENSOR_COMP_CONST_PRESS_SLOPE_NUM) +
+                            (SENSOR_COMP_CONST_PRESS_SLOPE_DEN / 2)) /
+                               SENSOR_COMP_CONST_PRESS_SLOPE_DEN +
+                           SENSOR_COMP_CONST_PRESS_OFFSET;
+
+    int16_t temperature_c = (int16_t)buffer[2] + SENSOR_COMP_CONST_TEMP;
+    int16_t voltage_mv = ((int16_t)buffer[3] + SENSOR_COMP_CONST_VOLT) * 10;
+
+    if (temperature_c < SENSOR_TEMP_MIN_C || temperature_c > SENSOR_TEMP_MAX_C ||
+        voltage_mv < SENSOR_VOLT_MIN_MV || voltage_mv > SENSOR_VOLT_MAX_MV)
+    {
+        return SENSOR_ERROR_RANGE;
+    }
+
+    // do not clamp here, to correct for configured ambient pressure offset in ant module!
+    sensor_readings->pressure_hpa = (int16_t)pressure_hpa;
+    sensor_readings->temperature_c = (int8_t)temperature_c;
+    sensor_readings->voltage_mv = voltage_mv;
+    sensor_readings->flags = buffer[4];
 
     return EXIT_SUCCESS;
 }

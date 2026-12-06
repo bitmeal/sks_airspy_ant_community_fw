@@ -26,11 +26,15 @@
  * sections in the 9th block, and possibly more blocks.
  */
 
-/* Inclusive address of RAM start */
-#define SRAM_BEGIN (uintptr_t)DT_REG_ADDR(DT_NODELABEL(sram0))
+/* Inclusive address of physical SRAM start */
+#define SRAM_BEGIN (uintptr_t)0x20000000UL
 
-/* Exclusive address of RAM end */
-#define SRAM_END (SRAM_BEGIN + (uintptr_t)DT_REG_SIZE(DT_NODELABEL(sram0)))
+/* Exclusive address of physical 64 KiB SRAM end (includes reserved top 64 B) */
+#define SRAM_END   (uintptr_t)0x20010000UL
+
+/* Fixed retained-RAM window at top of 64 KiB SRAM, above MCUboot's RAM usage */
+#define RETAINED_SRAM_ADDR 0x2000FFC0UL
+#define RETAINED_SRAM_SIZE 0x40UL
 
 /* Size of a controllable RAM section in the small blocks */
 #define SMALL_SECTION_SIZE 4096
@@ -129,16 +133,36 @@ static int ram_range_retain(const void *ptr,
 	return 0;
 }
 
-/* Retained data must be defined in a no-init section to prevent the C
- * runtime initialization from zeroing it before anybody can see it.
+BUILD_ASSERT(sizeof(struct retained_data) <= RETAINED_SRAM_SIZE,
+	     "struct retained_data exceeds reserved 64-byte retained SRAM window");
+
+/* Retained data is pinned at the top of SRAM (0x2000FFC0..0x2000FFFF) so
+ * neither Zephyr C runtime nor MCUboot overwrites it across resets.
  */
-__noinit struct retained_data retained;
+#define retained (*((struct retained_data *)RETAINED_SRAM_ADDR))
+
+static struct k_spinlock retained_lock;
 
 #define RETAINED_CRC_OFFSET offsetof(struct retained_data, crc)
 #define RETAINED_CHECKED_SIZE (RETAINED_CRC_OFFSET + sizeof(retained.crc))
 
+static void retained_update_locked(void)
+{
+	uint64_t now = k_uptime_seconds();
+
+	retained.uptime_sum += (now - retained.uptime_latest);
+	retained.uptime_latest = now;
+
+	uint32_t crc = crc32_ieee((const uint8_t *)&retained,
+				  RETAINED_CRC_OFFSET);
+
+	retained.crc = sys_cpu_to_le32(crc);
+}
+
 bool retained_validate(void)
 {
+	k_spinlock_key_t key = k_spin_lock(&retained_lock);
+
 	/* The residue of a CRC is what you get from the CRC over the
 	 * message catenated with its CRC.  This is the post-final-xor
 	 * residue for CRC-32 (CRC-32/ISO-HDLC) which Zephyr calls
@@ -165,18 +189,57 @@ bool retained_validate(void)
 	 */
 	(void)ram_range_retain(&retained, RETAINED_CHECKED_SIZE, true);
 
+	k_spin_unlock(&retained_lock, key);
 	return valid;
 }
 
 void retained_update(void)
 {
-	uint64_t now = k_uptime_seconds();
+	k_spinlock_key_t key = k_spin_lock(&retained_lock);
 
-	retained.uptime_sum += (now - retained.uptime_latest);
-	retained.uptime_latest = now;
+	retained_update_locked();
 
-	uint32_t crc = crc32_ieee((const uint8_t *)&retained,
-				  RETAINED_CRC_OFFSET);
+	k_spin_unlock(&retained_lock, key);
+}
 
-	retained.crc = sys_cpu_to_le32(crc);
+uint32_t retained_inc_boots(void)
+{
+	k_spinlock_key_t key = k_spin_lock(&retained_lock);
+
+	retained.boots += 1;
+	retained_update_locked();
+	uint32_t boots = retained.boots;
+
+	k_spin_unlock(&retained_lock, key);
+	return boots;
+}
+
+void retained_reset_boots(void)
+{
+	k_spinlock_key_t key = k_spin_lock(&retained_lock);
+
+	retained.boots = 0;
+	retained_update_locked();
+
+	k_spin_unlock(&retained_lock, key);
+}
+
+void retained_inc_off_count(void)
+{
+	k_spinlock_key_t key = k_spin_lock(&retained_lock);
+
+	retained.off_count += 1;
+	retained_update_locked();
+
+	k_spin_unlock(&retained_lock, key);
+}
+
+uint64_t retained_get_uptime_seconds(void)
+{
+	k_spinlock_key_t key = k_spin_lock(&retained_lock);
+
+	uint64_t uptime = retained.uptime_sum + (k_uptime_seconds() - retained.uptime_latest);
+
+	k_spin_unlock(&retained_lock, key);
+	return uptime;
 }

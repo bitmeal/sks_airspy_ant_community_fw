@@ -30,13 +30,23 @@ struct __attribute__((__packed__)) sensor_readings_t {
 
 #define SENSOR_CLAMP_PRESS_LOW_HPA 75
 #define SENSOR_COMP_CONST_PRESS_SLOPE 16.75
+#define SENSOR_COMP_CONST_PRESS_SLOPE_NUM 67
+#define SENSOR_COMP_CONST_PRESS_SLOPE_DEN 4
 #define SENSOR_COMP_CONST_PRESS_OFFSET -248
 #define SENSOR_COMP_CONST_TEMP -55
 #define SENSOR_COMP_CONST_VOLT 122
 
-#define SENSOR_FLAG_UNDERVOLTAGE = 0x20
+#define SENSOR_RAW_PRESS_MAX 1023
+#define SENSOR_TEMP_MIN_C -40
+#define SENSOR_TEMP_MAX_C 85
+#define SENSOR_VOLT_MIN_MV 1500
+#define SENSOR_VOLT_MAX_MV 3600
+
+#define SENSOR_FLAG_UNDERVOLTAGE 0x20
 
 #define SENSOR_ERROR_CHK 1
+#define SENSOR_ERROR_FRAME 2
+#define SENSOR_ERROR_RANGE 3
 
 int decode_sensor_buffer(uint8_t* buffer, struct sensor_readings_t* sensor_readings);
 uint8_t battery_level_percent(const int16_t voltage_mv);

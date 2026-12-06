@@ -17,6 +17,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include <ant_profiles/tpms/ant_tpms_common_types.h>
 
 #ifdef __cplusplus
 extern "C" {
@@ -124,6 +125,48 @@ static inline uint32_t uint32_decode(const uint8_t * p_encoded_data)
              (((uint32_t)((uint8_t *)p_encoded_data)[3]) << 24 ));
 }
 
+
+static inline uint16_t ant_tpms_compute_compensated_pressure(
+    int16_t sensor_pressure_hpa,
+    uint16_t ambient_pressure_hpa,
+    uint16_t default_ambient_hpa,
+    int32_t clamp_low_hpa)
+{
+    int32_t ambient = (ambient_pressure_hpa == 0xFFFFu)
+                          ? (int32_t)default_ambient_hpa
+                          : (int32_t)ambient_pressure_hpa;
+    int32_t compensated = (int32_t)default_ambient_hpa - ambient + (int32_t)sensor_pressure_hpa;
+
+    if (compensated <= clamp_low_hpa)
+    {
+        return 0u;
+    }
+    if (compensated > (int32_t)UINT16_MAX)
+    {
+        return UINT16_MAX;
+    }
+    return (uint16_t)compensated;
+}
+
+static inline ant_tpms_alarm_t ant_tpms_evaluate_alarms(
+    uint16_t pressure_hpa,
+    uint16_t alarm_low_hpa,
+    uint16_t alarm_high_hpa)
+{
+    uint8_t alarms = (uint8_t)ANT_TPMS_ALARM_ALL;
+
+    if (alarm_low_hpa == 0xFFFFu || pressure_hpa >= alarm_low_hpa)
+    {
+        alarms |= (uint8_t)ANT_TPMS_ALARM_LOW_OK;
+    }
+
+    if (alarm_high_hpa == 0xFFFFu || pressure_hpa <= alarm_high_hpa)
+    {
+        alarms |= (uint8_t)ANT_TPMS_ALARM_HIGH_OK;
+    }
+
+    return (ant_tpms_alarm_t)alarms;
+}
 
 /** @} */
 

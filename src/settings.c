@@ -82,36 +82,30 @@ int load_immediate_value(const char *name, void *dest, size_t len)
 
 int load_immediate_value_init_default(const char *name, void *dest, size_t len, void *init, size_t len_init)
 {
-    int rc;
-        
-    while(load_immediate_value(name, dest, len) == -ENOENT)
+    int rc = load_immediate_value(name, dest, len);
+
+    if (rc == -ENOENT)
     {
-    	LOG_WRN("setting %s not existent; initializing to given default", name);
+        LOG_WRN("setting %s not existent; initializing to given default", name);
 
         rc = settings_save_one(name, init, len_init);
         if (rc)
         {
-    		LOG_WRN("failed writing default value for %s; (rc %d)", name, rc);
+            LOG_ERR("failed writing default value for %s; (rc %d)", name, rc);
+            return rc;
         }
-        else
-        {
-    		LOG_INF("initialized %s", name);
-        }
-    };
 
-    // final load (again)
-    rc = load_immediate_value(name, dest, len);
+        LOG_INF("initialized %s", name);
+        rc = load_immediate_value(name, dest, len);
+    }
 
-    if (rc == 0)
+    if (rc != 0)
     {
-    	LOG_DBG("loaded %s", name);
-	}
-    else
-    {
-		LOG_ERR("failed loading %s; (rc %d)", name, rc);
+        LOG_ERR("failed loading %s; (rc %d)", name, rc);
         return rc;
-	}
+    }
 
+    LOG_DBG("loaded %s", name);
     return EXIT_SUCCESS;
 }
 

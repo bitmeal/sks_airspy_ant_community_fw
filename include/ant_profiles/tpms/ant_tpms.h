@@ -18,6 +18,7 @@
 
 #include <stdint.h>
 #include <stdbool.h>
+#include <zephyr/spinlock.h>
 #include <ant_parameters.h>
 #include <ant_channel_config.h>
 #include <ant_profiles/tpms/pages/ant_tpms_pages.h>
@@ -178,6 +179,7 @@ typedef struct
 struct ant_tpms_profile_s
 {
     uint8_t                  channel_number; ///< Channel number assigned to the profile.
+    struct k_spinlock        lock;           ///< Spinlock protecting concurrent page access.
     union {
         ant_tpms_disp_cb_t * p_disp_cb;
         ant_tpms_sens_cb_t * p_sens_cb;

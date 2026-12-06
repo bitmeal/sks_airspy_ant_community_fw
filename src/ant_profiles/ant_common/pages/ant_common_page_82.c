@@ -19,7 +19,7 @@
 
 LOG_MODULE_REGISTER(ant_common_page_82, LOG_LEVEL_WRN);
 
-const static char* ant_common_page_82_battery_status_strings[] = {
+static const char* ant_common_page_82_battery_status_strings[] = {
     "RESERVED_0",
     "NEW",
     "GOOD",
@@ -31,7 +31,7 @@ const static char* ant_common_page_82_battery_status_strings[] = {
 };
 const char* get_ant_common_page_82_battery_status_string(const ANT_COMMON_page82_BATTERY_STATE state)
 {
-    return ant_common_page_82_battery_status_strings[(uint8_t)state];
+    return ant_common_page_82_battery_status_strings[(uint8_t)state & 0x7U];
 }
 
 /** @brief ant+ common page 82 data layout structure. */

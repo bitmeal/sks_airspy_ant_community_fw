@@ -13,6 +13,7 @@
 #define ANT_TPMS_CONFIG_ALARM_HIGH_SETTINGS_KEY "alH"
 
 int start_ant_device(void);
+int stop_ant_device(void);
 
 void ant_sensor_data_handler_cb(const struct zbus_channel *chan);
 

@@ -3,16 +3,20 @@
  * SPDX-License-Identifier: MPL-2.0
  */
 
+#include <stdbool.h>
 #include <zephyr/kernel.h>
+#include <zephyr/sys/atomic.h>
 
 #include "app_version.h"
 
 #include "ant.h"
 
+#include <ant_interface.h>
 #include <ant_parameters.h>
 #include <ant_key_manager.h>
 
 #include <ant_profiles/tpms/ant_tpms.h>
+#include <ant_profiles/tpms/ant_tpms_utils.h>
 
 #include <zephyr/logging/log.h>
 LOG_MODULE_REGISTER(ant, LOG_LEVEL_INF);
@@ -30,8 +34,108 @@ TPMS_SENS_PROFILE_CONFIG_DEF(tpms, ant_tpms_config_handler, ant_tpms_evt_handler
 ant_channel_config_t tpms_channel_tpms_sens_config;
 static ant_tpms_profile_t tpms;
 
+static atomic_t ant_started = ATOMIC_INIT(0);
+
+static bool has_pressure_reading;
+static int16_t last_pressure_hpa;
+
+static struct {
+  bool save_role;
+  bool save_alarm_low;
+  bool save_alarm_high;
+  ant_tpms_role_t role;
+  uint16_t alarm_low;
+  uint16_t alarm_high;
+} pending_config_save;
+
+static void config_save_work_handler(struct k_work *work)
+{
+  ARG_UNUSED(work);
+
+  bool save_role;
+  bool save_alarm_low;
+  bool save_alarm_high;
+  ant_tpms_role_t role;
+  uint16_t alarm_low;
+  uint16_t alarm_high;
+
+  k_spinlock_key_t key = k_spin_lock(&tpms.lock);
+  save_role = pending_config_save.save_role;
+  save_alarm_low = pending_config_save.save_alarm_low;
+  save_alarm_high = pending_config_save.save_alarm_high;
+  role = pending_config_save.role;
+  alarm_low = pending_config_save.alarm_low;
+  alarm_high = pending_config_save.alarm_high;
+  pending_config_save.save_role = false;
+  pending_config_save.save_alarm_low = false;
+  pending_config_save.save_alarm_high = false;
+  k_spin_unlock(&tpms.lock, key);
+
+  if (save_role)
+  {
+    int rc = settings_save_one(ANT_TPMS_CONFIG_ROLE_SETTINGS_KEY, &role, sizeof(role));
+    if (rc)
+    {
+      LOG_WRN("failed saving %s; (rc %d)", ANT_TPMS_CONFIG_ROLE_SETTINGS_KEY, rc);
+    }
+    else
+    {
+      LOG_INF("saved %s: %u", ANT_TPMS_CONFIG_ROLE_SETTINGS_KEY, (unsigned int)role);
+    }
+  }
+
+  if (save_alarm_low)
+  {
+    int rc = settings_save_one(ANT_TPMS_CONFIG_ALARM_LOW_SETTINGS_KEY, &alarm_low, sizeof(alarm_low));
+    if (rc)
+    {
+      LOG_WRN("failed saving %s; (rc %d)", ANT_TPMS_CONFIG_ALARM_LOW_SETTINGS_KEY, rc);
+    }
+    else
+    {
+      LOG_INF("saved %s: %u", ANT_TPMS_CONFIG_ALARM_LOW_SETTINGS_KEY, alarm_low);
+    }
+  }
+
+  if (save_alarm_high)
+  {
+    int rc = settings_save_one(ANT_TPMS_CONFIG_ALARM_HIGH_SETTINGS_KEY, &alarm_high, sizeof(alarm_high));
+    if (rc)
+    {
+      LOG_WRN("failed saving %s; (rc %d)", ANT_TPMS_CONFIG_ALARM_HIGH_SETTINGS_KEY, rc);
+    }
+    else
+    {
+      LOG_INF("saved %s: %u", ANT_TPMS_CONFIG_ALARM_HIGH_SETTINGS_KEY, alarm_high);
+    }
+  }
+}
+
+static K_WORK_DEFINE(config_save_work, config_save_work_handler);
+
+static void update_page1_pressure_and_alarms_locked(void)
+{
+  if (!has_pressure_reading)
+  {
+    return;
+  }
+
+  tpms.page_1.pressure = ant_tpms_compute_compensated_pressure(
+      last_pressure_hpa,
+      tpms.page_16.ambient_pressure,
+      ANT_TPMS_AMBIENT_DEFAULT,
+      SENSOR_CLAMP_PRESS_LOW_HPA);
+
+  tpms.page_1.alarms = ant_tpms_evaluate_alarms(
+      tpms.page_1.pressure,
+      tpms.page_16.alarm_low_pressure,
+      tpms.page_16.alarm_high_pressure);
+}
+
 static void ant_tpms_evt_handler(ant_tpms_profile_t * p_profile, ant_tpms_evt_t event)
 {
+  ARG_UNUSED(p_profile);
+
   switch (event) {
     case ANT_TPMS_PAGE_1_UPDATED:
       break;
@@ -53,115 +157,101 @@ static void ant_evt_handler(ant_evt_t *p_ant_evt)
   ant_tpms_sens_evt_handler(p_ant_evt, &tpms);
 }
 
-static void ant_tpms_config_handler(ant_tpms_profile_t *p_profile, ant_tpms_page16_data_t *p_page16) {
-  // configuration changes for runtime use will be stored in data pages 16 and 1 directly
+static void ant_tpms_config_handler(ant_tpms_profile_t *p_profile, ant_tpms_page16_data_t *p_page16)
+{
+  ARG_UNUSED(p_profile);
 
-  // reset
-  // allows config reset by sending 10-00-ff-ff-ff-ff-ff-ff
-  // cannot find the source log entry for this behavior anymore; to be tested
+  bool schedule_save = false;
+
+  k_spinlock_key_t key = k_spin_lock(&tpms.lock);
+
+  // reset: 10-00-ff-ff-ff-ff-ff-ff
   if ( p_page16->command == ANT_TPMS_CONFIG_EMPTY_RESET &&
         p_page16->ambient_pressure == 0xffff &&
         p_page16->alarm_low_pressure == 0xffff &&
         p_page16->alarm_high_pressure == 0xffff )
   {
-    tpms.page_16 = DEFAULT_ANT_TPMS_page16();
+    ant_tpms_page16_data_t defaults = DEFAULT_ANT_TPMS_page16();
+    if (tpms.page_16.role != defaults.role)
+    {
+      pending_config_save.role = defaults.role;
+      pending_config_save.save_role = true;
+      schedule_save = true;
+    }
+    if (tpms.page_16.alarm_low_pressure != defaults.alarm_low_pressure)
+    {
+      pending_config_save.alarm_low = defaults.alarm_low_pressure;
+      pending_config_save.save_alarm_low = true;
+      schedule_save = true;
+    }
+    if (tpms.page_16.alarm_high_pressure != defaults.alarm_high_pressure)
+    {
+      pending_config_save.alarm_high = defaults.alarm_high_pressure;
+      pending_config_save.save_alarm_high = true;
+      schedule_save = true;
+    }
+    tpms.page_16 = defaults;
   }
 
   // configure role
   if ( p_page16->command & ANT_TPMS_CONFIG_SET_ROLE)
   {
-    tpms.page_16.role = p_page16->role;
-
-    int rc = settings_save_one(ANT_TPMS_CONFIG_ROLE_SETTINGS_KEY, &tpms.page_16.role, sizeof(tpms.page_16.role));
-    if (rc)
+    if (p_page16->role <= ANT_TPMS_ROLE_REAR && tpms.page_16.role != p_page16->role)
     {
-      LOG_WRN("failed saving %s; (rc %d)", ANT_TPMS_CONFIG_ROLE_SETTINGS_KEY, rc);
-    }
-    else
-    {
-      LOG_INF("saved %s", ANT_TPMS_CONFIG_ROLE_SETTINGS_KEY);
+      tpms.page_16.role = p_page16->role;
+      pending_config_save.role = tpms.page_16.role;
+      pending_config_save.save_role = true;
+      schedule_save = true;
     }
   }
 
-  // configure ambient pressure offset
+  // configure ambient pressure offset (runtime only, not persisted)
   if ( p_page16->command & ANT_TPMS_CONFIG_SET_AMBIENT)
   {
-    // do not store persistently
     tpms.page_16.ambient_pressure = p_page16->ambient_pressure;
   }
 
   // configure low pressure alarm
   if ( p_page16->command & ANT_TPMS_CONFIG_SET_ALARM_LOW)
   {
-    tpms.page_16.alarm_low_pressure = p_page16->alarm_low_pressure;
-
-    int rc = settings_save_one(ANT_TPMS_CONFIG_ALARM_LOW_SETTINGS_KEY, &tpms.page_16.alarm_low_pressure, sizeof(tpms.page_16.alarm_low_pressure));
-    if (rc)
+    if (tpms.page_16.alarm_low_pressure != p_page16->alarm_low_pressure)
     {
-      LOG_WRN("failed saving %s; (rc %d)", ANT_TPMS_CONFIG_ALARM_LOW_SETTINGS_KEY, rc);
-    }
-    else
-    {
-      LOG_INF("saved %s", ANT_TPMS_CONFIG_ALARM_LOW_SETTINGS_KEY);
+      tpms.page_16.alarm_low_pressure = p_page16->alarm_low_pressure;
+      pending_config_save.alarm_low = tpms.page_16.alarm_low_pressure;
+      pending_config_save.save_alarm_low = true;
+      schedule_save = true;
     }
   }
 
   // configure high pressure alarm
   if ( p_page16->command & ANT_TPMS_CONFIG_SET_ALARM_HIGH)
   {
-    tpms.page_16.alarm_high_pressure = p_page16->alarm_high_pressure;
-
-    int rc = settings_save_one(ANT_TPMS_CONFIG_ALARM_HIGH_SETTINGS_KEY, &tpms.page_16.alarm_high_pressure, sizeof(tpms.page_16.alarm_high_pressure));
-    if (rc)
+    if (tpms.page_16.alarm_high_pressure != p_page16->alarm_high_pressure)
     {
-      LOG_WRN("failed saving %s; (rc %d)", ANT_TPMS_CONFIG_ALARM_HIGH_SETTINGS_KEY, rc);
-    }
-    else
-    {
-      LOG_INF("saved %s", ANT_TPMS_CONFIG_ALARM_HIGH_SETTINGS_KEY);
+      tpms.page_16.alarm_high_pressure = p_page16->alarm_high_pressure;
+      pending_config_save.alarm_high = tpms.page_16.alarm_high_pressure;
+      pending_config_save.save_alarm_high = true;
+      schedule_save = true;
     }
   }
 
-  // match page 1 to page 16
+  // immediately sync page 1 role, pressure compensation and alarms
   tpms.page_1.role = tpms.page_16.role;
+  update_page1_pressure_and_alarms_locked();
+
+  k_spin_unlock(&tpms.lock, key);
+
+  if (schedule_save)
+  {
+    k_work_submit(&config_save_work);
+  }
 }
 
 void ant_sensor_data_handler_cb(const struct zbus_channel *chan)
 {
-	const struct sensor_readings_t *msg = zbus_chan_const_msg(chan);
+  const struct sensor_readings_t *msg = zbus_chan_const_msg(chan);
 
-	LOG_DBG("Updating ANT+ pages with sensor data");
-
-  // only data depending on sensor readings or time will be updated here
-
-  // page 1: pressure & alarms
-  int16_t pressure_compensated = ANT_TPMS_AMBIENT_DEFAULT -
-                                  (tpms.page_16.ambient_pressure == 0xffff ?
-                                    ANT_TPMS_AMBIENT_DEFAULT :
-                                    tpms.page_16.ambient_pressure) +
-                                  msg->pressure_hpa;
-  // clamp under 75 hPa
-  tpms.page_1.pressure = (uint16_t)(pressure_compensated <= 75 ? 0 : pressure_compensated);
-  
-  if ( tpms.page_16.alarm_low_pressure != 0xffff && tpms.page_16.alarm_high_pressure != 0xffff)
-  {
-    // reset (set all) alarms as baseline before check
-    tpms.page_1.alarms = ANT_TPMS_ALARM_ALL;
-    if (tpms.page_16.alarm_low_pressure <= tpms.page_1.pressure)
-    {
-      tpms.page_1.alarms |= ANT_TPMS_ALARM_LOW_OK;
-    }
-
-    if (tpms.page_1.pressure <= tpms.page_16.alarm_high_pressure)
-    {
-      tpms.page_1.alarms |= ANT_TPMS_ALARM_HIGH_OK;
-    }
-  }
-  else
-  {
-    // ignore and do not send alarms
-    tpms.page_1.alarms = ANT_TPMS_ALARM_NONE;
-  }
+  LOG_DBG("Updating ANT+ pages with sensor data");
 
   // page 82: battery state and uptime
   uint8_t battery_perc = battery_level_percent(msg->voltage_mv);
@@ -187,27 +277,38 @@ void ant_sensor_data_handler_cb(const struct zbus_channel *chan)
     battery_state = ANT_COMMON_page82_BATTERY_STATE_CRITICAL;
   }
 
-  tpms.page_82.operating_time = retained.uptime_sum + (k_uptime_seconds() - retained.uptime_latest);
-  tpms.page_82.battery_voltage_mv = msg->voltage_mv;
+  if ((msg->flags & SENSOR_FLAG_UNDERVOLTAGE) != 0U &&
+      battery_state != ANT_COMMON_page82_BATTERY_STATE_CRITICAL)
+  {
+    battery_state = ANT_COMMON_page82_BATTERY_STATE_LOW;
+  }
+
+  uint32_t operating_time = (uint32_t)retained_get_uptime_seconds();
+
+  k_spinlock_key_t key = k_spin_lock(&tpms.lock);
+
+  last_pressure_hpa = msg->pressure_hpa;
+  has_pressure_reading = true;
+  update_page1_pressure_and_alarms_locked();
+
+  tpms.page_82.operating_time = operating_time;
+  tpms.page_82.battery_voltage_mv = (uint16_t)msg->voltage_mv;
   tpms.page_82.battery_status = battery_state;
+
+  k_spin_unlock(&tpms.lock, key);
 }
 
 static int profile_setup(void)
 {
     int rc;
 
-    // TODO: load all config from persistent storage
-    // - role
-    // - alert high/low pressure
-    // - runtime changes will be commited to the data pages directly!
-    // TODO: set role and alert values below
-
-  	uint16_t device_id;
+    uint16_t device_id = 0;
     rc = load_immediate_value(DEVICE_ID_SETTINGS_KEY, &device_id, sizeof(device_id));
-    if(rc)
+    if (rc != 0 || device_id == 0x0000U)
     {
-      LOG_ERR("failed reading %s to set BT name", DEVICE_ID_SETTINGS_KEY);
-      return rc;
+      device_id = get_hwid_16bit();
+      LOG_WRN("failed reading valid %s for ANT+ device_id (rc %d); falling back to HW ID %u",
+              DEVICE_ID_SETTINGS_KEY, rc, device_id);
     }
 
   tpms_channel_tpms_sens_config = (ant_channel_config_t) {
@@ -230,34 +331,36 @@ static int profile_setup(void)
     return err;
   }
 
-  ant_tpms_role_t role_init = ANT_TPMS_ROLE_NONE;
-  ant_tpms_role_t role;
-  load_immediate_value_init_default(ANT_TPMS_CONFIG_ROLE_SETTINGS_KEY, &role, sizeof(role),
-                                      &role_init, sizeof(role_init));
+  ant_tpms_role_t role = ANT_TPMS_ROLE_NONE;
+  if (load_immediate_value(ANT_TPMS_CONFIG_ROLE_SETTINGS_KEY, &role, sizeof(role)) != 0 ||
+      role > ANT_TPMS_ROLE_REAR) {
+    role = ANT_TPMS_ROLE_NONE;
+  }
 
+  uint16_t alarm_low = 0xFFFFu;
+  if (load_immediate_value(ANT_TPMS_CONFIG_ALARM_LOW_SETTINGS_KEY, &alarm_low, sizeof(alarm_low)) != 0) {
+    alarm_low = 0xFFFFu;
+  }
+
+  uint16_t alarm_high = 0xFFFFu;
+  if (load_immediate_value(ANT_TPMS_CONFIG_ALARM_HIGH_SETTINGS_KEY, &alarm_high, sizeof(alarm_high)) != 0) {
+    alarm_high = 0xFFFFu;
+  }
+
+  k_spinlock_key_t key = k_spin_lock(&tpms.lock);
   tpms.page_1.role = role;
   tpms.page_16.role = role;
+  tpms.page_16.alarm_low_pressure = alarm_low;
+  tpms.page_16.alarm_high_pressure = alarm_high;
 
-
-  uint16_t alarm_thres_init = 0xffff;
-  uint16_t alarm_thres;
-  load_immediate_value_init_default(ANT_TPMS_CONFIG_ALARM_LOW_SETTINGS_KEY, (void*)&alarm_thres, sizeof(alarm_thres),
-                                      (void*)&alarm_thres_init, sizeof(alarm_thres_init));
-
-  tpms.page_16.alarm_low_pressure = alarm_thres;
-
-  load_immediate_value_init_default(ANT_TPMS_CONFIG_ALARM_HIGH_SETTINGS_KEY, (void*)&alarm_thres, sizeof(alarm_thres),
-                                      (void*)&alarm_thres_init, sizeof(alarm_thres_init));
-
-  tpms.page_16.alarm_high_pressure = alarm_thres;
-
-  tpms.page_81.sw_revision_minor = APP_VERSION_MINOR % 100;
-  tpms.page_81.sw_revision_major = ((uint16_t) APP_VERSION_MAJOR * 1000 + APP_VERSION_MINOR) / 100;
+  tpms.page_81.sw_revision_major = (uint8_t)(APP_VERSION_MAJOR * 10U + APP_VERSION_MINOR);
+  tpms.page_81.sw_revision_minor = (uint8_t)APP_PATCHLEVEL;
   tpms.page_81.serial_number  = get_hwid_16bit();
 
   // mark as unused with 0xff
   tpms.page_82.battery_count = 0xf;
   tpms.page_82.battery_id = 0xf;
+  k_spin_unlock(&tpms.lock, key);
 
   err = ant_tpms_sens_open(&tpms);
   if (err) {
@@ -265,6 +368,7 @@ static int profile_setup(void)
     return err;
   }
 
+  atomic_set(&ant_started, 1);
   LOG_DBG("OK ant_tpms_sens_open");
   return err;
 }
@@ -309,4 +413,20 @@ int start_ant_device(void)
   }
 
   return 0;
+}
+
+int stop_ant_device(void)
+{
+  struct k_work_sync sync;
+  k_work_flush(&config_save_work, &sync);
+
+  if (!atomic_cas(&ant_started, 1, 0)) {
+    return 0;
+  }
+
+  int err = ant_channel_close(tpms.channel_number);
+  if (err != 0) {
+    LOG_WRN("ant_channel_close failed: %d", err);
+  }
+  return err;
 }

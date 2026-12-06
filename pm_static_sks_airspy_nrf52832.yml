@@ -75,7 +75,9 @@ storage:
   # - mcuboot_primary
 
 
+# Reserve top 64 bytes of 64 KiB SRAM (0x2000FFC0..0x2000FFFF) for retained state,
+# outside MCUboot's SRAM footprint (0x20000000..~0x20005700).
 sram_primary:
   region: sram_primary
   address: 0x20000000
-  size: 0x10000
+  size: 0xFFC0
