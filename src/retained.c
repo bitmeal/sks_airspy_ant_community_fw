@@ -26,11 +26,15 @@
  * sections in the 9th block, and possibly more blocks.
  */
 
-/* Inclusive address of RAM start */
-#define SRAM_BEGIN (uintptr_t)DT_REG_ADDR(DT_NODELABEL(sram0))
+/* Inclusive address of physical SRAM start */
+#define SRAM_BEGIN (uintptr_t)0x20000000UL
 
-/* Exclusive address of RAM end */
-#define SRAM_END (SRAM_BEGIN + (uintptr_t)DT_REG_SIZE(DT_NODELABEL(sram0)))
+/* Exclusive address of physical 64 KiB SRAM end (includes reserved top 64 B) */
+#define SRAM_END   (uintptr_t)0x20010000UL
+
+/* Fixed retained-RAM window at top of 64 KiB SRAM, above MCUboot's RAM usage */
+#define RETAINED_SRAM_ADDR 0x2000FFC0UL
+#define RETAINED_SRAM_SIZE 0x40UL
 
 /* Size of a controllable RAM section in the small blocks */
 #define SMALL_SECTION_SIZE 4096
@@ -129,10 +133,13 @@ static int ram_range_retain(const void *ptr,
 	return 0;
 }
 
-/* Retained data must be defined in a no-init section to prevent the C
- * runtime initialization from zeroing it before anybody can see it.
+BUILD_ASSERT(sizeof(struct retained_data) <= RETAINED_SRAM_SIZE,
+	     "struct retained_data exceeds reserved 64-byte retained SRAM window");
+
+/* Retained data is pinned at the top of SRAM (0x2000FFC0..0x2000FFFF) so
+ * neither Zephyr C runtime nor MCUboot overwrites it across resets.
  */
-__noinit struct retained_data retained;
+#define retained (*((struct retained_data *)RETAINED_SRAM_ADDR))
 
 static struct k_spinlock retained_lock;
 

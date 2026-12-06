@@ -35,10 +35,9 @@ struct retained_data {
 	uint32_t crc;
 };
 
-/* For simplicity in the sample just allow anybody to see and
- * manipulate the retained state.
+/* Retained state is stored at a fixed high-SRAM address outside MCUboot's
+ * RAM footprint; use the thread-safe accessors below.
  */
-extern struct retained_data retained;
 
 /* Check whether the retained data is valid, and if not reset it.
  *
