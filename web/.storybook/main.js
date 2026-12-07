@@ -1,5 +1,3 @@
-
-
 /** @type { import('@storybook/sveltekit').StorybookConfig } */
 const config = {
   "stories": [
@@ -8,6 +6,6 @@ const config = {
   "addons": [
     "@storybook/addon-svelte-csf"
   ],
-  "framework": "@storybook/sveltekit"
+  "framework": "@storybook/sveltekit",
 };
 export default config;

@@ -1,5 +1,4 @@
 import '../src/routes/layout.css';
-import { App } from 'konsta/svelte';
 
 /** @type { import('@storybook/sveltekit').Preview } */
 const preview = {
@@ -12,19 +11,10 @@ const preview = {
     },
   },
   decorators: [
-    (Story) => {
-      return {
-        Component: App,
-        props: {
-          theme: 'material',
-        },
-        slots: {
-          default: {
-            component: Story,
-          }
-        }
-      };
-    }
+    (story) => {
+      document.documentElement.setAttribute('data-theme', 'nord');
+      return story();
+    },
   ],
 };
 

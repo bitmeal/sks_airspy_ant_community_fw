@@ -17,7 +17,7 @@ export default defineConfig([
 		languageOptions: { globals: { ...globals.browser, ...globals.node } }
 	},
     {
-		files: ['**/*.svelte', '**/*.svelte.js'],
+		files: ['**/*.svelte', '**/*.svelte.js', '**/*.svelte.ts'],
 		languageOptions: { parserOptions: {} }
 	},
     {

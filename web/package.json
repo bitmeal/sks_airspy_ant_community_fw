@@ -17,6 +17,7 @@
 		"@storybook/addon-svelte-csf": "latest",
 		"@storybook/sveltekit": "^10.6.2",
 		"@sveltejs/adapter-auto": "^8.0.0",
+		"@sveltejs/adapter-static": "^4.0.1",
 		"@sveltejs/kit": "^3.0.0",
 		"@sveltejs/vite-plugin-svelte": "^7.2.0",
 		"@tailwindcss/vite": "^4.3.3",
@@ -32,12 +33,21 @@
 	},
 	"imports": {
 		"#lib": "./src/lib/index.js",
-		"#lib/*": "./src/lib/*"
+		"#lib/*": "./src/lib/*",
+		"#routes/*": "./src/routes/*",
+		"#lib/ble/sensor.svelte": {
+			"storybook": "./src/lib/ble/sensor.svelte.mock.ts",
+			"default": "./src/lib/ble/sensor.svelte.ts"
+		},
+		"#*": ["./*", "./*.ts", "./*.tsx"]
 	},
 	"dependencies": {
+		"@faker-js/faker": "^10.6.0",
 		"@fontsource-variable/roboto": "^5.3.0",
 		"@lucide/svelte": "^1.59.0",
-		"konsta": "^5.5.0",
-		"mathjs": "^15.2.0"
+		"bits-ui": "^2.20.5",
+		"daisyui": "^5.7.50",
+		"mathjs": "^15.2.0",
+		"vitest": "^5.1.2"
 	}
 }
