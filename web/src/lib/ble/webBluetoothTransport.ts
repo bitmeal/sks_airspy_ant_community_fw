@@ -1,55 +1,100 @@
-import { SensorConfigData, TelemetryListener, SensorTelemetry, SensorTransport } from '#lib/types';
+import { TelemetryListener, SensorTelemetry, SensorTransport } from '#lib/types';
+import { MCUManager } from 'mcumgr-web';
+import { SMP } from '#lib/ble/smp';
 
-// TODO: IS MOCK!!!
-export class WebBluetoothTransport implements SensorTransport {
-    config: SensorConfigData = {
-        sensorId: 9942,
-        role: 'front',
-        alarmRange: [1.9, 2.6],
-        protocol: 'Q',
-        hardware: 'TL',
-        timeout: 30,
-        compensation: 1013
-    };
+export class webBluetoothTransport extends MCUManager implements SensorTransport {
+    _sendTelemetry: Boolean = false
+    _telemetryCallback: TelemetryListener = null;
 
-    telemetry: SensorTelemetry = {
-        pressure_hpa: 2100,
-        temperature_c: 20,
-        battery: 91,
-    };
+    _characteristicESSPressure = null;
+    _characteristicESSTemperature = null;
+    _characteristicBASBattery = null;
 
-    private listeners = new Set<TelemetryListener>();
-    private onDisconnect = () => { };
+    constructor() {
+        super();
+    }
 
-    sendTelemetry = false;
-    dispatchTelemetry() {
-        if (!this.sendTelemetry) return;
-        this.listeners.forEach((listener) => { listener(this.telemetry) });
-        setTimeout(() => { this.dispatchTelemetry(); }, 2000);
-    };
+    // cmdReset() {
+    //     return this._sendMessage(MGMT_OP_WRITE, MGMT_GROUP_ID_OS, OS_MGMT_ID_RESET);
+    // }
 
-    async connect(onDisconnect: () => void) {
-        this.onDisconnect = onDisconnect;
-    };
+    cmdConfigRead(key: string): Promise<void> {
+        return this._sendMessage(
+            SMP.MGMT_OP_READ, SMP.MGMT_GROUP_ID_CONFIG, SMP.CONFIG_MGMT_ID_READ_WRITE,
+            { name: key }
+        );
+    }
 
-    async disconnect() {
-        this.sendTelemetry = false;
-        this.listeners.clear();
-        this.onDisconnect();
-    };
+    cmdConfigWrite(key: string, val: ArrayBuffer): Promise<void> {
+        return this._sendMessage(
+            SMP.MGMT_OP_WRITE, SMP.MGMT_GROUP_ID_CONFIG, SMP.CONFIG_MGMT_ID_READ_WRITE,
+            {
+                name: key,
+                val: val
+            }
+        );
+    }
 
-    async readConfig() {
-        return structuredClone(this.config);
-    };
+    cmdConfigDelete(key: string): Promise<void> {
+        return this._sendMessage(
+            SMP.MGMT_OP_WRITE, SMP.MGMT_GROUP_ID_CONFIG, SMP.CONFIG_MGMT_ID_DELETE,
+            { name: key }
+        );
+    }
 
-    async writeConfig(next: SensorConfigData) {
-        this.config = structuredClone(next);
-    };
+    cmdConfigCommit(): Promise<void> {
+        return this._sendMessage(SMP.MGMT_OP_WRITE, SMP.MGMT_GROUP_ID_CONFIG, SMP.CONFIG_MGMT_ID_COMMIT, {});
+    }
 
-    subscribeTelemetry(onUpdate: TelemetryListener) {
-        this.listeners.add(onUpdate);
-        this.sendTelemetry = true;
-        this.dispatchTelemetry();
-        return () => this.listeners.delete(onUpdate);
-    };
+    cmdConfigLoad(): Promise<void> {
+        return this._sendMessage(SMP.MGMT_OP_READ, SMP.MGMT_GROUP_ID_CONFIG, SMP.CONFIG_MGMT_ID_LOAD_SAVE, {});
+    }
+    cmdConfigSave(subtree?: string): Promise<void> {
+        return this._sendMessage(
+            SMP.MGMT_OP_WRITE, SMP.MGMT_GROUP_ID_CONFIG, SMP.CONFIG_MGMT_ID_LOAD_SAVE,
+            subtree ? { name: subtree } : {}
+        );
+    }
+
+    // subscribe GATT characteristics notify updates
+    subscribeTelemetry() {
+        // TODO
+
+        // BluetoothUUID.getService('environmental_sensing');
+        // BluetoothUUID.getCharacteristic('pressure');
+        // BluetoothUUID.getCharacteristic('temperature');
+
+        // BluetoothUUID.getService('battery_service');
+        // BluetoothUUID.getCharacteristic('battery_level');
+    }
+
+    unsubscribeTelemetry() {
+        // TODO: needs notification callbacks first
+
+        // [
+        //     this._characteristicESSPressure,
+        //     this._characteristicESSTemperature,
+        //     this._characteristicBASBattery
+        // ]
+        // .forEach((c) => {
+        //     if (c) {
+        //         c.stopNotifications()
+        //             .then(_ => {
+        //                 log('> Notifications stopped');
+        //                 myCharacteristic.removeEventListener('characteristicvaluechanged',
+        //                     handleNotifications);
+        //             })
+        //             .catch(error => {
+        //                 log('Argh! ' + error);
+        //             });
+
+        //     }
+        // });
+
+    }
+
+    onTelemetry(callback: TelemetryListener) {
+        this._telemetryCallback = callback;
+        return this;
+    }
 };

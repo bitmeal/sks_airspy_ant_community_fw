@@ -50,9 +50,9 @@ typedef struct {
 } tpms_config_t;
 
 typedef struct {
-    uint16_t id;                    // /dev/id
-    uint64_t bt_timeout_ms;         // /dev/bt_timeout
-    uint8_t spi_polarity;         // /dev/spi_polarity (device_spi_polarity_t)
+    uint16_t id;            // /dev/id
+    uint64_t bt_timeout_ms; // /dev/bt_timeout
+    uint8_t spi_polarity;   // /dev/spi_polarity (device_spi_polarity_t)
 } device_config_t;
 
 typedef struct {

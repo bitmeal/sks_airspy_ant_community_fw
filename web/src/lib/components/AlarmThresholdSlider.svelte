@@ -85,15 +85,15 @@
       <span
         class="relative h-1.5 w-full grow overflow-hidden rounded-full bg-base-300"
       >
-        <Slider.Range class="absolute h-full bg-primary" />
+        <Slider.Range class="absolute h-full bg-neutral" />
       </span>
       <Slider.Thumb
         index={0}
-        class="block h-5 w-5 rounded-full bg-primary shadow-md border-2 border-base-100 focus:outline-none cursor-grab active:cursor-grabbing"
+        class="block h-5 w-5 rounded-full bg-neutral shadow-md border-2 border-base-100 focus:outline-none cursor-grab active:cursor-grabbing"
       />
       <Slider.Thumb
         index={1}
-        class="block h-5 w-5 rounded-full bg-primary shadow-md border-2 border-base-100 focus:outline-none cursor-grab active:cursor-grabbing"
+        class="block h-5 w-5 rounded-full bg-neutral shadow-md border-2 border-base-100 focus:outline-none cursor-grab active:cursor-grabbing"
       />
       {#each tickLabels as { tick, index } (index)}
         <Slider.TickLabel

@@ -12,6 +12,7 @@
 - [ ] Power consumption (old board)
 
 ## Internals
+### Sensor
 - [x] Resource manager for consumption by supervisor
 - [x] ~~async zbus listeners~~
 - [x] Shared state store: https://www.zephyrproject.org/common-multithreading-problems-and-their-fixes-part-4/
@@ -31,9 +32,14 @@
   - [x] revert building from PR to PR context without signing
 - [x] discard: 00 00 00 00 00 00 SPI receive
 - [x] publish invalid (0xFFFF) sensor reading marker on SPI timeout
+### Config
+- [ ] SMP/mcumgr forward sequence ID to resolve messages from queues
 
 ## User-facing
 - [ ] Configuration web application using Web Bluetooth
+  - [ ] detect Region and select units from browser location/locale
+  - [ ] show connecting state and animation
+  - [ ] show progress when reading/saving settings to sensor
 - [ ] DFU web application using Web Bluetooth
 - [ ] CMSIS DAP flasher web application using Web USB
 

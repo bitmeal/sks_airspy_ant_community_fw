@@ -1,11 +1,11 @@
 <script lang="ts">
   // eslint-disable-next-line no-unused-vars
-  import type { VehicleRole } from "#lib/types";
+  import type { TPMSRole } from "#lib/types";
   import { Bike } from "@lucide/svelte";
 
   /**
    * @typedef {Object} Props
-   * @property {VehicleRole} [value]
+   * @property {TPMSRole} [value]
    */
 
   /** @type {Props} */
@@ -27,7 +27,7 @@
       onclick={() => (value = "front")}
       class="join-item btn btn-xs sm:btn-sm flex-1 border-none transition-all
         {value === 'front'
-        ? 'btn-primary font-bold shadow-sm'
+        ? 'btn-neutral font-bold shadow-sm'
         : 'border-none hover:bg-base-200'}
       "
     >
@@ -38,7 +38,7 @@
       onclick={() => (value = "")}
       class="join-item btn btn-xs sm:btn-sm flex-none px-3 border-none transition-all
         {value !== 'front' && value !== 'rear'
-        ? 'btn-primary font-bold shadow-sm'
+        ? 'btn-neutral font-bold shadow-sm'
         : 'border-none hover:bg-base-200'}
       "
       title="Unspecified / Bicycle"
@@ -53,7 +53,7 @@
       onclick={() => (value = "rear")}
       class="join-item btn btn-xs sm:btn-sm flex-1 border-none transition-all
         {value === 'rear'
-        ? 'btn-primary font-bold shadow-sm'
+        ? 'btn-neutral font-bold shadow-sm'
         : 'border-none hover:bg-base-200'}
       "
     >

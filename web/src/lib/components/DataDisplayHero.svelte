@@ -1,14 +1,14 @@
 <script lang="ts">
     import * as math from "mathjs";
     // eslint-disable-next-line no-unused-vars
-    import type { VehicleRole, MeasurementUnits } from "#lib/types";
+    import type { TPMSRole, MeasurementUnits } from "#lib/types";
     import { measurementUnitsDisplay } from "#lib/constants";
     import { Bike, Thermometer, Battery } from "@lucide/svelte";
 
     /**
      * @typedef {Object} Props
      * @property {string} [sensorId]
-     * @property {VehicleRole} [role]
+     * @property {TPMSRole} [role]
      * @property {number} [pressure]
      * @property {number} [temperature]
      * @property {number} [battery]
@@ -91,7 +91,7 @@
 </script>
 
 <div
-    class="rounded-2xl p-5 sm:p-6 bg-slate-800 text-white shadow-md border-4 flex flex-col gap-4 transition-colors duration-300 {alarm
+    class="rounded-2xl p-5 sm:p-6 bg-slate-800 text-white shadow-md border-6 flex flex-col gap-4 transition-colors duration-300 {alarm
         ? 'border-amber-400'
         : 'border-emerald-400'}"
 >
@@ -125,13 +125,13 @@
             <span
                 class="hidden {units === 'metric'
                     ? '@[14rem]/pressure:inline'
-                    : '@[12rem]/pressure:inline'} ml-2 align-top text-s sm:text-xs font-black tracking-tight text-overflow: ellipsis"
+                    : '@[12rem]/pressure:inline'} ml-2 align-top text-s sm:text-xs font-black tracking-tight"
                 >{measurementUnitsDisplay[units].pressure.formatted}</span
             >
         </div>
 
         <div
-            class="flex flex-col gap-3 border-l border-slate-700 pl-4 justify-center"
+            class="flex flex-col shrink-0 gap-3 border-l border-slate-700 pl-4 justify-center"
         >
             <div
                 class="join bg-slate-700/80 p-0 rounded-lg border border-slate-600"

@@ -41,7 +41,7 @@
         <button
             onclick={() => onsave?.()}
             disabled={disableSave}
-            class="btn btn-primary btn-sm flex-1 gap-2 font-semibold
+            class="btn btn-neutral btn-sm flex-1 gap-2 font-semibold
             {dirty ? '' : 'btn-soft'}"
         >
             <!-- 

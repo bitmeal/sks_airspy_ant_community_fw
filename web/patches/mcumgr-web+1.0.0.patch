@@ -1,0 +1,35 @@
+diff --git a/node_modules/mcumgr-web/index.js b/node_modules/mcumgr-web/index.js
+new file mode 100644
+index 0000000..f447a41
+--- /dev/null
++++ b/node_modules/mcumgr-web/index.js
+@@ -0,0 +1,14 @@
++const cbor = require('./js/cbor.js');
++
++const g = typeof globalThis !== 'undefined' ? globalThis : global;
++if (!g.CBOR) {
++  g.CBOR = cbor;
++}
++
++const mcumgr = require('./js/mcumgr.js');
++
++module.exports = {
++  ...mcumgr,
++  // MCUManager: mcumgr.MCUManager,
++  CBOR: g.CBOR,
++};
+diff --git a/node_modules/mcumgr-web/package.js b/node_modules/mcumgr-web/package.js
+index 0000000..f447a41
+--- a/node_modules/mcumgr-web/package.json
++++ b/node_modules/mcumgr-web/package.json
+@@ -2,6 +2,10 @@
+   "name": "mcumgr-web",
+   "version": "1.0.0",
+   "description": "Web Bluetooth MCU Manager for firmware updates",
++  "main": "./index.js",
++  "exports": {
++    ".": "./index.js"
++  },
+   "scripts": {
+     "test": "jest",
+     "test:watch": "jest --watch",
