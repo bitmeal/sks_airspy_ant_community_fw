@@ -37,6 +37,7 @@
 
 ## User-facing
 - [ ] Configuration web application using Web Bluetooth
+  - [ ] review texts
   - [ ] detect Region and select units from browser location/locale
   - [ ] show connecting state and animation
   - [ ] show progress when reading/saving settings to sensor

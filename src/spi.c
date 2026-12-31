@@ -212,7 +212,7 @@ static void spim_receive(struct k_work *work)
 
 static const struct sensor_readings_t invalid_sensor_data_c = {
 	.pressure_hpa = 0xFFFF,
-	.temperature_c = 0xFF,
+	.temperature_c = 0xFF, // TODO: change temperature invalid marker; 0xFF == -1
 	.voltage_mv = 0xFFFF,
 };
 static void end_spim_lifetime(struct k_work *work)

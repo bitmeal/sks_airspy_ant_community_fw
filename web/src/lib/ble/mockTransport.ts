@@ -40,7 +40,7 @@ export class mockTransport extends webBluetoothTransport implements SensorTransp
         battery: 91,
     };
 
-    _connect_timeout: Number = 1000;
+    _connect_timeout: Number = 2000;
     _sendTelemetry: Boolean = false
     _telemetryCallback: TelemetryListener = null;
 

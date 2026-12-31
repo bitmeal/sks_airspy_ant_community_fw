@@ -14,7 +14,8 @@
 >
     <div class="card-body items-center text-center">
         <div
-            class="flex my-6 size-16 items-center justify-center rounded-full border border-base-300 bg-base-100 text-primary"
+            class="flex my-6 size-16 items-center justify-center rounded-full border border-base-300 bg-base-100 text-primary
+            {sensor.busy ? 'animate-bounce' : ''}"
         >
             {#if sensor.busy}
                 <BluetoothSearching class="size-10 text-primary" strokeWidth={1.75} />

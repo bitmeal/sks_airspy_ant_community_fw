@@ -54,9 +54,9 @@ export type SensorHardwareVariant =
 
 
 export interface SensorTelemetry {
-    pressure_hpa?: number | null;
-    temperature_c?: number | null;
-    battery?: number | null;
+    pressure_hpa?: number | undefined;
+    temperature_c?: number | undefined;
+    battery?: number | undefined;
 };
 
 export interface SensorConfigData {

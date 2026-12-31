@@ -29,6 +29,7 @@ export class Sensor implements SensorSession {
 
     // handline callbacks from transport
     onConnecting() {
+        this.connected = false;
         this.busy = true;
     }
 
