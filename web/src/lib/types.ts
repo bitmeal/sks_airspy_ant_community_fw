@@ -1,4 +1,4 @@
-
+import { SMP } from '#lib/ble/smp';
 
 export type MeasurementUnits = "metric" | "imperial";
 
@@ -111,6 +111,59 @@ export type SMPMessage = {
 };
 export type SMPCallback = (msg: SMPMessage) => void;
 
+export type ImageState = {
+    image?: number,
+    slot: number,
+    version: string,
+    hash?: Uint8Array,
+    bootable?: boolean,
+    pending?: boolean,
+    confirmed?: boolean,
+    active?: boolean,
+    permanent?: boolean
+};
+
+export type SMPImageStateResponse = {
+    images: ImageState[],
+    splitStatus?: number
+}
+
+export type MCUBootImageTLV =
+    SMP.MCUBOOT_IMAGE_TLV_KEYHASH |
+    SMP.MCUBOOT_IMAGE_TLV_PUBKEY |
+    SMP.MCUBOOT_IMAGE_TLV_SHA256 |
+    SMP.MCUBOOT_IMAGE_TLV_SHA384 |
+    SMP.MCUBOOT_IMAGE_TLV_SHA512 |
+    SMP.MCUBOOT_IMAGE_TLV_RSA2048_PSS |
+    SMP.MCUBOOT_IMAGE_TLV_ECDSA224 |
+    SMP.MCUBOOT_IMAGE_TLV_ECDSA_SIG |
+    SMP.MCUBOOT_IMAGE_TLV_RSA3072_PSS |
+    SMP.MCUBOOT_IMAGE_TLV_ED25519 |
+    SMP.MCUBOOT_IMAGE_TLV_SIG_PURE |
+    SMP.MCUBOOT_IMAGE_TLV_ENC_RSA2048 |
+    SMP.MCUBOOT_IMAGE_TLV_ENC_KW |
+    SMP.MCUBOOT_IMAGE_TLV_ENC_EC256 |
+    SMP.MCUBOOT_IMAGE_TLV_ENC_X25519 |
+    SMP.MCUBOOT_IMAGE_TLV_ENC_X25519_SHA512 |
+    SMP.MCUBOOT_IMAGE_TLV_DEPENDENCY |
+    SMP.MCUBOOT_IMAGE_TLV_SEC_CNT |
+    SMP.MCUBOOT_IMAGE_TLV_BOOT_RECORD |
+    SMP.MCUBOOT_IMAGE_TLV_DECOMP_SIZE |
+    SMP.MCUBOOT_IMAGE_TLV_DECOMP_SHA |
+    SMP.MCUBOOT_IMAGE_TLV_DECOMP_SIGNATURE |
+    SMP.MCUBOOT_IMAGE_TLV_COMP_DEC_SIZE |
+    SMP.MCUBOOT_IMAGE_TLV_UUID_VID |
+    SMP.MCUBOOT_IMAGE_TLV_UUID_CID;
+
+type MCUBootImageTags = Partial<Record<MCUBootImageTLV, Uint8Array>>;
+export type MCUBootImageInfo = {
+    imageSize: number,
+    version: string,
+    hash: string,
+    tags?: MCUBootImageTags,
+    hashValid?: boolean
+}
+
 export type TelemetryListener = (reading: SensorTelemetry) => void;
 
 export interface SensorTransport {
@@ -133,7 +186,7 @@ export interface SensorTransport {
     onImageUploadFinished(cb: TransportImageUploadFinishedCallback | null): this;
     onImageUploadProgress(cb: TransportImageUploadProgressCallback | null): this;
 
-    imageInfo(image: buffer); //TODO: return type
+    imageInfo(image: ArrayBuffer): Promise<MCUBootImageInfo>;
 
     // SMP commands; get results from onMessage callback
     // TODO: correlate responses with _seq number and promise api

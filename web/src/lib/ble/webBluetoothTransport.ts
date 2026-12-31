@@ -84,18 +84,24 @@ export class webBluetoothTransport extends MCUManager implements SensorTransport
         switch(chx.uuid) {
             case this.BT_CHX_BAL: {
                 let value = chx.value.getUint8(0);
-                telemetry['battery'] = ((value == 0xff || value == 0) ? undefined : value);
+                Object.assign(telemetry, {
+                    battery: ((value == 0xff || value == 0) ? undefined : value)
+                });
                 break;
             }
             case this.BT_CHX_PRS: {
                 let value = chx.value.getInt16(0, true);
-                telemetry['pressure_hpa'] = ((value == 0xffff || value == -1) ? undefined : value);
+                Object.assign(telemetry, {
+                    pressure_hpa: ((value == 0xffff || value == -1) ? undefined : value)
+                });
                 break;
             }
             case this.BT_CHX_TMP: {
                 // TODO: change temperature invalid marker; 0xFF == -1; blows at -1 deg C
                 let value = chx.value.getInt8(0);
-                telemetry['temperature_c'] = ((value == 0xff || value == -1) ? undefined : value);
+                Object.assign(telemetry, {
+                    temperature_c: ((value == 0xff || value == -1) ? undefined : value)
+                });
                 break;
             }
             default:

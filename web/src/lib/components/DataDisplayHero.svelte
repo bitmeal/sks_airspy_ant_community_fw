@@ -41,9 +41,9 @@
         (() => {
             if (
                 pressure &&
-                pressure_range &&
-                pressure_range[0] &&
-                pressure_range[1] &&
+                // pressure_range &&
+                pressure_range?.[0] &&
+                pressure_range?.[1] &&
                 pressure_range[0] != pressure_range[1]
             ) {
                 return !(

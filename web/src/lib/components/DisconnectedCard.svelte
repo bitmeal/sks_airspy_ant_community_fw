@@ -2,7 +2,7 @@
     import { Bluetooth, BluetoothSearching } from "@lucide/svelte";
     import { sensor } from "#lib/ble/sensor.svelte";
 
-    const title = "No Sensor Connected";
+    const title = $derived(sensor.busy ? 'Connecting' : 'No Sensor Connected');
     const description =
         "Wake your Bluetooth TPMS sensor and click Connect in the top navigation bar to read and configure settings.";
 </script>
@@ -24,7 +24,7 @@
             {/if}
         </div>
         <h2 class="card-title text-base font-semibold tracking-tight">
-            No Sensor Connected
+            {title}
         </h2>
 
         <p class="mt-2 text-sm text-base-content/70 leading-relaxed">
@@ -40,7 +40,7 @@
                     // await sensor.readConfig();
                 }}
                 disabled={sensor.busy}
-                >{sensor.busy ? 'Connecting' : 'Connect'}</button>
+                >Connect</button>
         </div>
     </div>
 </div>

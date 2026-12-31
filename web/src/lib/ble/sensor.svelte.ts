@@ -1,17 +1,20 @@
-import { SensorConfigData, SensorTelemetry, SensorTransport, SensorSession, SMPMessage, SMPCallback } from '#lib/types';
+import {    SensorConfigData, SensorTelemetry, SensorTransport, SensorSession,
+            SMPMessage, SMPCallback, SMPImageStateResponse
+        } from '#lib/types';
 import { webBluetoothTransport } from '#lib/ble/webBluetoothTransport';
 import { SMP } from '#lib/ble/smp';
 import { settings } from '#lib/ble/settings';
-import { write } from 'node:fs';
 
 export class Sensor implements SensorSession {
     connected = $state(false);
     busy = $state(false);
 
     telemetry = $state<SensorTelemetry>({});
+
+    images = $state<SMPImageStateResponse | undefined>(undefined);
+
     config = $state<SensorConfigData | undefined>(undefined);
     lastSynced = $state<SensorConfigData | undefined>(undefined);
-
     dirty = $derived(JSON.stringify(this.config) !== JSON.stringify(this.lastSynced));
 
     private transport: SensorTransport | undefined = undefined;
@@ -44,6 +47,8 @@ export class Sensor implements SensorSession {
         // subscribe telemetry
         await this.transport.subscribeTelemetry();
         await this.readConfig();
+        this.images = await this.readImageState();
+        console.log(this.images);
     }
 
     // _disconnectPromise = null;
@@ -75,10 +80,10 @@ export class Sensor implements SensorSession {
                 h.group == msg.group &&
                 h.id == msg.id
             ) || (
-                // h.op == null &&
-                h.group == null &&
-                h.id == null
-            )
+                    // h.op == null &&
+                    h.group == null &&
+                    h.id == null
+                )
         });
         if (handlerIdx != -1) {
             // message handler: get, remove from list, call
@@ -123,11 +128,9 @@ export class Sensor implements SensorSession {
             group: SMP.MGMT_GROUP_ID_CONFIG,
             id: SMP.CONFIG_MGMT_ID_READ_WRITE,
             handler: (message: SMPMessage) => {
-                console.log(message.data.val);
                 let raw = handlers.decoder(message.data.val);
-                console.log(raw);
                 let value = handlers.fromSetting(raw);
-                console.log(value);
+                console.log(`read: ${key}: ${value} (from: ${raw})`);
                 resolver.resolve(value);
             }
         });
@@ -138,7 +141,7 @@ export class Sensor implements SensorSession {
                 resolver.reject();
                 console.error(err);
             });
-        
+
         return resolver.promise;
     }
 
@@ -154,7 +157,7 @@ export class Sensor implements SensorSession {
             group: SMP.MGMT_GROUP_ID_CONFIG,
             id: SMP.CONFIG_MGMT_ID_READ_WRITE,
             handler: (message: SMPMessage) => {
-                if(Object.keys(message.data).length == 0) {
+                if (Object.keys(message.data).length == 0) {
                     resolver.resolve();
                 }
                 else {
@@ -165,11 +168,9 @@ export class Sensor implements SensorSession {
             }
         });
 
-        console.log(value);
         let setting = handlers.toSetting(value);
-        console.log(setting);
-        let raw = handlers.encoder(setting);
-        console.log(raw);
+        let raw = handlers.encoder(setting);        
+        console.log(`writing: ${key}: ${value} (as: ${raw})`);
 
         this.transport.cmdConfigWrite(key, raw)
             .catch((err) => {
@@ -177,9 +178,38 @@ export class Sensor implements SensorSession {
                 resolver.reject();
                 console.error(err);
             });
-        
+
         return resolver.promise;
     }
+
+    readImageState(): Promise<SMPImageStateResponse> {
+        let resolver = Promise.withResolvers();
+        let uuid = crypto.randomUUID();
+
+        this.smpMessageHandlers.push({
+            _uuid: uuid,
+            group: SMP.MGMT_GROUP_ID_IMAGE,
+            id: SMP.IMG_MGMT_ID_STATE,
+            handler: (message: SMPMessage) => {
+                if(!message.data) {
+                    resolver.reject();
+                }
+                let image_state = { images: [] };
+                Object.assign(image_state, message.data);
+                console.log(image_state);
+                resolver.resolve(image_state);
+            }
+        });
+
+        this.transport.cmdImageState()
+            .catch((err) => {
+                this.smpMessageHandlers = this.smpMessageHandlers.filter((h) => h._uuid != uuid);
+                resolver.reject();
+                console.error(err);
+            });
+
+        return resolver.promise;
+    };
 
     // _readConfigPromise = null;
     async readConfig(): Promise<void> {
@@ -204,8 +234,8 @@ export class Sensor implements SensorSession {
             let protocolType: SensorConfigData.TPMSProtocolVariant = await this.readSettingsValueByKey('tpms/type');
             let protocolPadding: SensorConfigData.TPMSProtocolVariant = await this.readSettingsValueByKey('tpms/padding');
             let protocol: SensorConfigData = protocolType;
-            
-            const remoteConfig : SensorConfigData = {
+
+            const remoteConfig: SensorConfigData = {
                 sensorId,
                 timeout,
                 hardware,
@@ -301,7 +331,7 @@ export class Sensor implements SensorSession {
             group: SMP.MGMT_GROUP_ID_CONFIG,
             id: SMP.CONFIG_MGMT_ID_COMMIT,
             handler: (message: SMPMessage) => {
-                if(Object.keys(message.data).length == 0) {
+                if (Object.keys(message.data).length == 0) {
                     resolver.resolve();
                 }
                 else {
@@ -317,7 +347,7 @@ export class Sensor implements SensorSession {
                 resolver.reject();
                 console.error(err);
             });
-        
+
         return resolver.promise;
     }
 
@@ -337,7 +367,7 @@ export class Sensor implements SensorSession {
             group: SMP.MGMT_GROUP_ID_CONFIG,
             id: SMP.CONFIG_MGMT_ID_LOAD_SAVE,
             handler: (message: SMPMessage) => {
-                if(Object.keys(message.data).length == 0) {
+                if (Object.keys(message.data).length == 0) {
                     resolver.resolve();
                 }
                 else {
@@ -353,7 +383,7 @@ export class Sensor implements SensorSession {
                 resolver.reject();
                 console.error(err);
             });
-        
+
         return resolver.promise;
     }
 }
