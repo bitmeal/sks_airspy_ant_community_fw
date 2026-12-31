@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { bleTimeoutLimits } from '#lib/constants';
+  import { bleTimeoutLimits } from "#lib/constants";
   import Spinner from "#lib/components/Spinner.svelte";
   import * as math from "mathjs";
 
@@ -9,7 +9,7 @@
    */
 
   /** @type {Props} */
-  let { value = $bindable(30), ...props } = $props();
+  let { value = $bindable(30000), ...props } = $props();
 
   const min = bleTimeoutLimits[0];
   $effect(() => {
@@ -20,4 +20,17 @@
   const helperText = "Sleep timeout interval in seconds.";
 </script>
 
-<Spinner bind:value {min} {label} {helperText} {...props} />
+<Spinner
+  bind:value={
+    () => {
+      return value / 1000;
+    },
+    (_value) => {
+      value = 1000 * _value;
+    }
+  }
+  {min}
+  {label}
+  {helperText}
+  {...props}
+/>

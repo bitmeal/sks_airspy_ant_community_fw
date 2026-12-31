@@ -1,5 +1,5 @@
 <script lang="ts">
-    import { Bluetooth } from "@lucide/svelte";
+    import { Bluetooth, BluetoothSearching } from "@lucide/svelte";
     import { sensor } from "#lib/ble/sensor.svelte";
 
     const title = "No Sensor Connected";
@@ -16,7 +16,11 @@
         <div
             class="flex my-6 size-16 items-center justify-center rounded-full border border-base-300 bg-base-100 text-primary"
         >
-            <Bluetooth class="size-10 text-primary" strokeWidth={1.75} />
+            {#if sensor.busy}
+                <BluetoothSearching class="size-10 text-primary" strokeWidth={1.75} />
+            {:else}
+                <Bluetooth class="size-10 text-primary" strokeWidth={1.75} />
+            {/if}
         </div>
         <h2 class="card-title text-base font-semibold tracking-tight">
             No Sensor Connected
@@ -32,10 +36,10 @@
                 aria-label="Connect to sensor"
                 onclick={async () => {
                     await sensor.connect();
-                    await sensor.readConfig();
+                    // await sensor.readConfig();
                 }}
                 disabled={sensor.busy}
-                >Connect</button>
+                >{sensor.busy ? 'Connecting' : 'Connect'}</button>
         </div>
     </div>
 </div>

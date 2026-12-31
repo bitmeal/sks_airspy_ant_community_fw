@@ -147,7 +147,7 @@ export interface SensorTransport {
 
     //// extension
     cmdConfigRead(key: string): Promise<void>;
-    cmdConfigWrite(key: string, val: ArrayBuffer): Promise<void>;
+    cmdConfigWrite(key: string, val: Uint8Array): Promise<void>;
     cmdConfigDelete(key: string): Promise<void>;
     cmdConfigCommit(): Promise<void>;
     cmdConfigLoad(): Promise<void>;

@@ -1,3 +1,4 @@
+import { webBluetoothTransport } from '#lib/ble/webBluetoothTransport';
 import { SMPSettingDevSPIPolarityNEW, SMPSettingTPMSTypeS, SMPSettingTPMSRoleFRONT } from '#lib/types';
 import { TelemetryListener, SensorTelemetry, SensorTransport } from '#lib/types';
 import { MCUManager } from 'mcumgr-web';
@@ -18,7 +19,7 @@ const DEFAULT_setting = {
 
 
 
-export class mockTransport extends MCUManager implements SensorTransport {
+export class mockTransport extends webBluetoothTransport implements SensorTransport {
     // _setting = {
     //     'dev/id': 9942,
     //     'tpms/role': SMPSettingTPMSRoleFRONT,
@@ -105,7 +106,7 @@ export class mockTransport extends MCUManager implements SensorTransport {
         }
         return new Promise<void>((_) => { });
     };
-    cmdConfigWrite(key: string, val: unknown) {
+    cmdConfigWrite(key: string, val: Uint8Array) {
         this._setting[key] = settings[key].decoder(val);
         if (this._messageCallback) {
             let _message = {

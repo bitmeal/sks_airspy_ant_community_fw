@@ -11,39 +11,39 @@ import {
 // has to reflect settings.c and types.ts
 export const settings = {
     'dev/id': {
-        encoder: (value: number): ArrayBuffer => {
+        encoder: (value: number): Uint8Array => {
             let buffer = new ArrayBuffer(2);
-            new DataView(buffer, 0).setUint16(0, value);
-            return buffer;
+            new DataView(buffer, 0).setUint16(0, value, true);
+            return new Uint8Array(buffer);
         },
-        decoder: (buffer: ArrayBuffer): Number => {
-            return new DataView(buffer, 0).getUint16(0);
+        decoder: (arr: Uint8Array): Number => {
+            return new DataView(arr.buffer, arr.byteOffset, arr.byteLength).getUint16(0, true);
         },
         toSetting: (value: number): number => { return value; },
         fromSetting: (value: number): number => { return value; }
     },
 
     'dev/bt_timeout': {
-        encoder: (value: number): ArrayBuffer => {
+        encoder: (value: number): Uint8Array => {
             let buffer = new ArrayBuffer(8);
-            new DataView(buffer, 0).setBigUint64(0, BigInt(value));
-            return buffer;
+            new DataView(buffer, 0).setBigUint64(0, BigInt(value), true);
+            return new Uint8Array(buffer);
         },
-        decoder: (buffer: ArrayBuffer): Number => {
-            return Number(new DataView(buffer, 0).getBigUint64(0));
+        decoder: (arr: Uint8Array): Number => {
+            return Number(new DataView(arr.buffer, arr.byteOffset, arr.byteLength).getBigUint64(0, true));
         },
         toSetting: (value: number) => { return value; },
         fromSetting: (value: number) => { return value; }
     },
 
     'dev/spi_polarity': {
-        encoder: (value: SMPSettingDevSPIPolarity): ArrayBuffer => {
+        encoder: (value: SMPSettingDevSPIPolarity): Uint8Array => {
             let buffer = new ArrayBuffer(1);
             new DataView(buffer, 0).setUint8(0, Number(value));
-            return buffer;
+            return new Uint8Array(buffer);
         },
-        decoder: (buffer: ArrayBuffer): SMPSettingDevSPIPolarity => {
-            return new DataView(buffer, 0).getUint8(0);
+        decoder: (arr: Uint8Array): SMPSettingDevSPIPolarity => {
+            return new DataView(arr.buffer, arr.byteOffset, arr.byteLength).getUint8(0);
         },
         toSetting: (value: SensorHardwareVariant): SMPSettingDevSPIPolarity => {
             switch (value) {
@@ -70,13 +70,13 @@ export const settings = {
 
 
     'tpms/role': {
-        encoder: (value: SMPSettingTPMSRole) => {
+        encoder: (value: SMPSettingTPMSRole): Uint8Array => {
             let buffer = new ArrayBuffer(1);
             new DataView(buffer, 0).setUint8(0, value);
-            return buffer;
+            return new Uint8Array(buffer);
         },
-        decoder: (buffer: ArrayBuffer) => {
-            return new DataView(buffer, 0).getUint8(0);
+        decoder: (arr: Uint8Array) => {
+            return new DataView(arr.buffer, arr.byteOffset, arr.byteLength).getUint8(0);
         },
         toSetting: (value: TPMSRole): SMPSettingTPMSRole => {
             switch (value) {
@@ -101,38 +101,38 @@ export const settings = {
     },
 
     'tpms/alarm/low': {
-        encoder: (value: number) => {
+        encoder: (value: number): Uint8Array => {
             let buffer = new ArrayBuffer(2);
-            new DataView(buffer, 0).setUint16(0, value);
-            return buffer;
+            new DataView(buffer, 0).setUint16(0, value, true);
+            return new Uint8Array(buffer);
         },
-        decoder: (buffer: ArrayBuffer) => {
-            return new DataView(buffer, 0).getUint16(0);
+        decoder: (arr: Uint8Array) => {
+            return new DataView(arr.buffer, arr.byteOffset, arr.byteLength).getUint16(0, true);
         },
         toSetting: (value: number): number => { return value; },
         fromSetting: (value: number): number => { return value; }
     },
     'tpms/alarm/high': {
-        encoder: (value: number) => {
+        encoder: (value: number): Uint8Array => {
             let buffer = new ArrayBuffer(2);
-            new DataView(buffer, 0).setUint16(0, value);
-            return buffer;
+            new DataView(buffer, 0).setUint16(0, value, true);
+            return new Uint8Array(buffer);
         },
-        decoder: (buffer: ArrayBuffer) => {
-            return new DataView(buffer, 0).getUint16(0);
+        decoder: (arr: Uint8Array) => {
+            return new DataView(arr.buffer, arr.byteOffset, arr.byteLength).getUint16(0, true);
         },
         toSetting: (value: number): number => { return value; },
         fromSetting: (value: number): number => { return value; }
     },
 
     'tpms/ambcomp': {
-        encoder: (value: number) => {
+        encoder: (value: number): Uint8Array => {
             let buffer = new ArrayBuffer(2);
-            new DataView(buffer, 0).setUint16(0, value);
-            return buffer;
+            new DataView(buffer, 0).setUint16(0, value, true);
+            return new Uint8Array(buffer);
         },
-        decoder: (buffer: ArrayBuffer) => {
-            return new DataView(buffer, 0).getUint16(0);
+        decoder: (arr: Uint8Array) => {
+            return new DataView(arr.buffer, arr.byteOffset, arr.byteLength).getUint16(0, true);
         },
         toSetting: (value: number): number => { return value; },
         fromSetting: (value: number): number => { return value; }
@@ -140,13 +140,13 @@ export const settings = {
 
     // need to set tpms/type & tpms/padding
     'tpms/type': {
-        encoder: (value: SMPSettingTPMSType) => {
+        encoder: (value: SMPSettingTPMSType): Uint8Array => {
             let buffer = new ArrayBuffer(1);
             new DataView(buffer, 0).setUint8(0, value);
-            return buffer;
+            return new Uint8Array(buffer);
         },
-        decoder: (buffer: ArrayBuffer) => {
-            return new DataView(buffer, 0).getUint8(0);
+        decoder: (arr: Uint8Array) => {
+            return new DataView(arr.buffer, arr.byteOffset, arr.byteLength).getUint8(0);
         },
         toSetting: (value: TPMSProtocolVariant): SMPSettingTPMSType => {
             switch (value) {
@@ -166,11 +166,11 @@ export const settings = {
         }
     },
     'tpms/padding': {
-        encoder: (value: SMPSettingTPMSPadding) => {
+        encoder: (value: SMPSettingTPMSPadding): Uint8Array => {
             return value;
         },
-        decoder: (buffer: ArrayBuffer) => {
-            return buffer;
+        decoder: (arr: Uint8Array) => {
+            return arr;
         },
         toSetting: (value: TPMSProtocolVariant): SMPSettingTPMSPadding => {
             switch (value) {

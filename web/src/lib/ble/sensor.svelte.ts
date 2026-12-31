@@ -33,7 +33,7 @@ export class Sensor implements SensorSession {
     }
 
     // _connectPromise = null;
-    onConnected() {
+    async onConnected() {
         // set connection state internally
         this.connected = true;
         this.busy = false;
@@ -41,8 +41,8 @@ export class Sensor implements SensorSession {
         // this._connectPromise?.resolve();
 
         // subscribe telemetry
-        this.transport.subscribeTelemetry();
-        this.readConfig();
+        await this.transport.subscribeTelemetry();
+        await this.readConfig();
     }
 
     // _disconnectPromise = null;
@@ -104,7 +104,7 @@ export class Sensor implements SensorSession {
     async disconnect(): Promise<void> {
         // this._disconnectPromise = Promise.withResolvers();
 
-        this.transport.unsubscribeTelemetry();
+        await this.transport.unsubscribeTelemetry();
         return this.transport.disconnect();
 
         // return this._disconnectPromise.promise;
@@ -157,7 +157,8 @@ export class Sensor implements SensorSession {
                     resolver.resolve();
                 }
                 else {
-                    resolver.reject('SMP message not empty: ' + message.data);
+                    resolver.reject('SMP message not empty')
+                    console.error(message.data);
                 }
 
             }
@@ -209,7 +210,10 @@ export class Sensor implements SensorSession {
                 hardware,
                 role,
                 compensation,
-                alarmRange: [alarmRangeLow, alarmRangeHigh],
+                alarmRange: [
+                    alarmRangeLow == 0xffff ? 0 : alarmRangeLow,
+                    alarmRangeHigh == 0xffff ? 0 : alarmRangeHigh
+                ],
                 protocol
             };
             this.config = structuredClone(remoteConfig);
@@ -261,8 +265,14 @@ export class Sensor implements SensorSession {
 
             await this.writeSettingsValueByKey('tpms/ambcomp', snapshot.compensation);
 
-            await this.writeSettingsValueByKey('tpms/alarm/low', snapshot.alarmRange[0]);
-            await this.writeSettingsValueByKey('tpms/alarm/high', snapshot.alarmRange[1]);
+            let alarmRangeLow = snapshot.alarmRange[0];
+            let alarmRangeHigh = snapshot.alarmRange[1];
+            if (alarmRangeLow == alarmRangeHigh) {
+                alarmRangeLow = 0xffff;
+                alarmRangeHigh = 0xffff;
+            }
+            await this.writeSettingsValueByKey('tpms/alarm/low', alarmRangeLow);
+            await this.writeSettingsValueByKey('tpms/alarm/high', alarmRangeHigh);
 
             await this.writeSettingsValueByKey('tpms/type', snapshot.protocol);
             await this.writeSettingsValueByKey('tpms/padding', snapshot.protocol);

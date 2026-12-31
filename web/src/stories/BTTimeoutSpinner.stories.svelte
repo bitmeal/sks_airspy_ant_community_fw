@@ -14,6 +14,6 @@
 </script>
 
 <Story name="default" args={{ }} />
-<Story name="value" args={{ value: 15 }} />
-<Story name="value step" args={{ value: 15, step: 15 }} />
+<Story name="value" args={{ value: 15000 }} />
+<Story name="value step" args={{ value: 15000, step: 15 }} />
 <Story name="out-of-range" args={{ value: -1 }} />
