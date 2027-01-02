@@ -11,8 +11,8 @@
 {:else}
     <div class="p-4 flex flex-col flex-1 min-h-full gap-5">
         {#if sensor.images !== undefined && sensor.images !== null}
-            <FirmwareImageSlot version={sensor.images[0]?.version} confirmed={sensor.images[0]?.confirmed} />
-            <FirmwareImageSlot secondary={true} version={sensor.images?.[1]?.version} confirmed={sensor.images?.[1]?.confirmed} pending={sensor.images?.[1]?.pending} permanent={sensor.images?.[1]?.permanent} />
+            <FirmwareImageSlot disabled={sensor.busy} version={sensor.images[0]?.version} confirmed={sensor.images[0]?.confirmed} />
+            <FirmwareImageSlot disabled={sensor.busy} secondary={true} version={sensor.images?.[1]?.version} confirmed={sensor.images?.[1]?.confirmed} pending={sensor.images?.[1]?.pending} permanent={sensor.images?.[1]?.permanent} />
         {/if}
     </div>
 

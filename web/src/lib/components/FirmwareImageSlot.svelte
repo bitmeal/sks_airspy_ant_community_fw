@@ -30,6 +30,7 @@
         confirmed = false,
         pending = false,
         permanent = false,
+        disabled = false,
     } = $props();
     let primary = $derived(!secondary);
     let empty = $derived(!version || version == '');
@@ -118,7 +119,7 @@
                         class="btn btn-block btn-success"
                         title="Confirm running firmware"
                         aria-label="Confirm running firmware"
-                        disabled={confirmed}
+                        disabled={confirmed || disabled}
                     >
                         <Check class="size-3.5" strokeWidth={2.5} />
                         Confirm
@@ -130,6 +131,7 @@
                         class="btn btn-block btn-neutral"
                         title="Upload new firmware"
                         aria-label="Upload new firmware"
+                        disabled={disabled}
                     >
                         <Upload class="size-3.5" strokeWidth={2.5} />
                         Upload
@@ -139,7 +141,7 @@
                         class="btn btn-block btn-outline btn-error"
                         title="Erase firmware"
                         aria-label="Erase firmware"
-                        disabled={empty}
+                        disabled={empty || disabled}
                     >
                         <Trash class="size-3.5" strokeWidth={2.5} />
                         Erase
@@ -149,7 +151,7 @@
                         class="btn btn-block btn-outline btn-warning"
                         title="Reboot and make firmware permanent"
                         aria-label="Reboot and make firmware permanent"
-                        disabled={empty}
+                        disabled={empty || disabled}
                     >
                         <ShieldAlert class="size-3.5" strokeWidth={2.5} />
                         Reboot & Make Permanent
@@ -159,7 +161,7 @@
                         class="btn btn-block btn-success"
                         title="Reboot and test firmware"
                         aria-label="Reboot and test firmware"
-                        disabled={empty}
+                        disabled={empty || disabled}
                     >
                         <FlaskConical class="size-3.5" strokeWidth={2.5} />
                         Reboot & Test
