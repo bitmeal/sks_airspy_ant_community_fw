@@ -11,7 +11,10 @@
      * @property {() => void | Promise<void>} [onpull]
      * /
 
-  /** @type {Props} */
+
+// TODO: cleanup passed props and direct import of sensor
+  
+/** @type {Props} */
     let {
         invalid = false,
         dirty = false,

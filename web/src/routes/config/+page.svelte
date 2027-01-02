@@ -1,7 +1,5 @@
 <script lang="ts">
-    import { measurementUnitsDisplay } from "#lib/constants";
-
-    import { AlertTriangle, Bluetooth } from "@lucide/svelte";
+    import { AlertTriangle } from "@lucide/svelte";
     import { sensor } from "#lib/ble/sensor.svelte";
 
     import DisconnectedCard from "#lib/components/DisconnectedCard.svelte";
@@ -15,8 +13,6 @@
     import PressureCompensationSpinner from "#lib/components/PressureCompensationSpinner.svelte";
     import ToolbarConfig from "#lib/components/ToolbarConfig.svelte";
 
-    // TODO: move to sensor.ts and conversion implementation
-    // TODO: define limits in sensor.ts, import in components
     let invalid = $derived(
         sensor.config?.sensorId === undefined ||
             Number.isNaN(sensor.config?.sensorId) ||
@@ -33,7 +29,7 @@
 {#if !sensor.connected}
     <DisconnectedCard />
 {:else}
-    <div class="p-4 flex flex-col gap-5">
+    <div class="p-4 flex flex-col flex-1 min-h-full gap-5">
         {#if sensor.telemetry !== undefined && sensor.telemetry !== null}
             <DataDisplayHero
                 sensorId={sensor.config?.sensorId}
@@ -72,9 +68,9 @@
                         <AlertTriangle class="w-4 h-4" />
                         <span>Danger Zone</span>
                     </h2>
-                    <span class="badge badge-warning badge-sm font-medium"
-                        >Advanced</span
-                    >
+                    <span class="badge badge-warning badge-sm font-medium">
+                        Advanced
+                    </span>
                 </div>
 
                 <ProtocolSelector bind:value={sensor.config.protocol} />
@@ -90,12 +86,17 @@
         {/if}
     </div>
 
-    <ToolbarConfig
-        busy={sensor.busy}
-        {invalid}
-        dirty={sensor.dirty}
-        // statusText={sensor.statusText}
-        onsave={() => sensor.writeConfig()}
-        onpull={() => sensor.readConfig()}
-    />
+    <div class="sticky bottom-0 z-10">
+        <ToolbarConfig
+            busy={sensor.busy}
+            {invalid}
+            dirty={sensor.dirty}
+            // statusText={sensor.statusText}
+            onsave={() => sensor.writeConfig()}
+            onpull={async () => {
+                await sensor.readConfig();
+                await sensor.readImageState();
+            }}
+        />
+    </div>
 {/if}

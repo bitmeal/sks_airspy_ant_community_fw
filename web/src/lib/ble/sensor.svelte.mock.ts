@@ -12,7 +12,6 @@ export async function seedMockSensorState(mode: 'disconnected' | 'connected-conf
     let connect_timeout = sensor.transport._connect_timeout;
     sensor.transport._connect_timeout = 0;
     await sensor.connect();
-    await sensor.readConfig();
     sensor.transport._connect_timeout = connect_timeout;
   }
 }

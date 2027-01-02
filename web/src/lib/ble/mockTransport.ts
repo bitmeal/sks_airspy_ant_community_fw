@@ -93,6 +93,38 @@ export class mockTransport extends webBluetoothTransport implements SensorTransp
         return new Promise<void>((_) => { });
     };
 
+    cmdImageState() {
+        if (this._messageCallback) {
+            let _message = {
+                op: SMP.MGMT_OP_READ_RSP,
+                group: SMP.MGMT_GROUP_ID_IMAGE,
+                id: SMP.IMG_MGMT_ID_STATE,
+                data: {
+                    images: [
+                        {
+                            slot: 0,
+                            version: "1.4.0",
+                            bootable: true,
+                            confirmed: true,
+                            pending: false,
+                            active: true,
+                            permanent: false
+                        },
+                        {
+                            slot: 1,
+                            version: "1.3.3",
+                            bootable: true,
+                            pending: true
+                        }
+                    ]
+                },
+                length: 0
+            };
+            this._messageCallback(_message);
+        }
+        return new Promise<void>((_) => { });
+    };
+
     cmdConfigRead(key: string) {
         if (this._messageCallback) {
             let _message = {

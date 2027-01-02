@@ -30,7 +30,7 @@
         <p class="mt-2 text-sm text-base-content/70 leading-relaxed">
             {description}
         </p>
-        <div class="pt-6 card-action w-full">
+        <div class="pt-6 card-actions w-full">
             <button
                 class="btn btn-block btn-primary"
                 title="Connect to sensor"

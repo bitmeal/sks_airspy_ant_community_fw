@@ -47,7 +47,7 @@ export class Sensor implements SensorSession {
         // subscribe telemetry
         await this.transport.subscribeTelemetry();
         await this.readConfig();
-        this.images = await this.readImageState();
+        await this.readImageState();
         console.log(this.images);
     }
 
@@ -182,7 +182,7 @@ export class Sensor implements SensorSession {
         return resolver.promise;
     }
 
-    readImageState(): Promise<SMPImageStateResponse> {
+    async readImageState(): Promise<SMPImageStateResponse> {
         let resolver = Promise.withResolvers();
         let uuid = crypto.randomUUID();
 
@@ -208,7 +208,7 @@ export class Sensor implements SensorSession {
                 console.error(err);
             });
 
-        return resolver.promise;
+        this.images = (await resolver.promise).images;
     };
 
     // _readConfigPromise = null;

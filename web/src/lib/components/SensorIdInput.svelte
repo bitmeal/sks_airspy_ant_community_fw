@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { sensorIdLimits } from '#lib/constants';
+  import { sensorIdLimits } from "#lib/constants";
 
   /**
    * @typedef {Object} Props
@@ -17,15 +17,13 @@
   const helperText = "Unique hardware identifier assigned to this device.";
 
   /** @type {Props} */
-  let {
-    value = $bindable(),
-  } = $props();
+  let { value = $bindable() } = $props();
   const id = $props.id();
 
   let inputValue = $state(value);
   // svelte-ignore state_referenced_locally
   let inputText = $state(String(inputValue ?? ""));
-  
+
   function validate(input) {
     const numerical = Number(input.trim());
     return /^\d+$/.test(input.trim()) && min <= numerical && numerical <= max;
@@ -37,9 +35,8 @@
     if (inputValue !== value) {
       inputValue = value;
       // sync display
-      if(toValue(inputText) !== value)
-      {
-        inputText = String(inputValue ?? "")
+      if (toValue(inputText) !== value) {
+        inputText = String(inputValue ?? "");
       }
     }
   });
@@ -49,8 +46,7 @@
   }
 
   function updateInput(input) {
-    if (validate(input))
-    {
+    if (validate(input)) {
       value = toValue(input);
     }
     inputText = input;
@@ -59,10 +55,11 @@
 
 <div class="py-4 flex flex-col gap-1">
   <div class="flex flex-wrap items-center justify-between gap-2">
-    <label for={id} class="text-sm font-semibold whitespace-nowrap"
-      >{label}</label
-    >
-<input {id}
+    <label for={id} class="text-sm font-semibold whitespace-nowrap">
+      {label}
+    </label>
+    <input
+      {id}
       type="text"
       inputmode="numeric"
       autocomplete="off"

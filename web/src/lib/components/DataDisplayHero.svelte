@@ -91,13 +91,13 @@
 </script>
 
 <div
-    class="rounded-2xl p-5 sm:p-6 bg-slate-800 text-white shadow-md border-6 flex flex-col gap-4 transition-colors duration-300 {alarm
-        ? 'border-amber-400'
-        : 'border-emerald-400'}"
+    class="rounded-2xl p-5 sm:p-6 bg-neutral-800 text-white shadow-md border-6 flex flex-col gap-4 transition-colors duration-300 {alarm
+        ? 'border-warning'
+        : 'border-success'}"
 >
     <div class="flex items-center justify-between text-xs">
         <span
-            class="font-mono bg-slate-700/80 px-2.5 py-1 rounded-md text-slate-300 font-semibold tracking-wide font-mono"
+            class="font-mono bg-neutral px-2.5 py-1 rounded-md text-accent font-semibold tracking-wide font-mono"
         >
             {sensorId || "−".repeat(5)}
         </span>
@@ -131,10 +131,10 @@
         </div>
 
         <div
-            class="flex flex-col shrink-0 gap-3 border-l border-slate-700 pl-4 justify-center"
+            class="flex flex-col shrink-0 gap-3 border-l border-neutral pl-4 justify-center"
         >
             <div
-                class="join bg-slate-700/80 p-0 rounded-lg border border-slate-600"
+                class="join bg-neutral p-0 rounded-lg border border-neutral"
             >
                 <button
                     type="button"
@@ -142,7 +142,7 @@
                     class="btn btn-xs join-item border-none px-2 text-[10px] {units ===
                     'metric'
                         ? 'bg-primary text-primary-content font-bold'
-                        : 'text-slate-300'}"
+                        : 'text-neutral'}"
                 >
                     {measurementUnitsDisplay.metric.pressure.formatted}
                 </button>
@@ -152,23 +152,23 @@
                     class="btn btn-xs join-item border-none px-2 text-[10px] {units ===
                     'imperial'
                         ? 'bg-primary text-primary-content font-bold'
-                        : 'text-slate-300'}"
+                        : 'text-neutral'}"
                 >
                     {measurementUnitsDisplay.imperial.pressure.formatted}
                 </button>
             </div>
 
             <div
-                class="flex items-center gap-2 text-xs text-slate-300 font-mono"
+                class="flex items-center gap-2 text-xs text-accent font-mono"
             >
-                <Thermometer class="w-4 h-4 text-slate-400" />
+                <Thermometer class="w-4 h-4 text-accent" />
                 <span>{temperatureFormatted}</span>
             </div>
 
             <div
-                class="flex items-center gap-2 text-xs text-slate-300 font-mono"
+                class="flex items-center gap-2 text-xs text-accent font-mono"
             >
-                <Battery class="w-4 h-4 text-slate-400" />
+                <Battery class="w-4 h-4 text-accent" />
                 <span>{batteryFormatted}</span>
             </div>
         </div>
